@@ -7,6 +7,8 @@
 
 DarkExcept is a lightweight, open-source Android utility that lets you exclude individual apps from the system's expanded dark theme without disabling it for everything else.
 
+> **Coming soon:** Shizuku support is planned to enable rootless access on compatible devices.
+
 ## Screenshots
 
 <p align="center">
