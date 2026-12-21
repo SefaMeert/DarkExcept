@@ -15,7 +15,9 @@ Status: Signed release APK verified locally. On-device acceptance is pending.
 - Documentation and release build tooling were refined.
 - Gradle distribution checksum verification was added and the wrapper JAR checksum was checked against the official Gradle checksum.
 - The release script now requires APK signature verification before copying the artifact.
-- The APK above predates these changes; the updated tooling and tests still require local verification.
+- The overview now uses a separate root/ROM status card, more spacing, and a state-independent master control surface.
+- The launcher and README crescent marks are 20% smaller; the in-app header mark is unchanged. Duplicate package labels prefer line breaks at segment boundaries.
+- The APK above predates these changes; the updated source and tooling still require a new local build and verification.
 
 ### Pending
 

@@ -7,13 +7,17 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -59,6 +63,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -153,13 +158,16 @@ private fun DarkExceptContent(
             contentPadding = PaddingValues(bottom = 24.dp),
         ) {
             item(key = "overview") {
-                Column {
+                Column(
+                    modifier = Modifier.padding(top = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
                     Row(
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_launcher_foreground),
+                            painter = painterResource(R.drawable.ic_header_moon),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(40.dp),
@@ -171,32 +179,34 @@ private fun DarkExceptContent(
                         )
                     }
                     StatusSection(state.rootStatus, state.compatibility, onRetry)
-                    MainControlCard(
-                        checked = state.forceInvertEnabled,
-                        enabled = state.canWrite,
-                        busy = state.mainToggleBusy,
-                        onCheckedChange = onForceInvertChange,
-                    )
-                    if (state.forceInvertEnabled && !nightMode) {
-                        Text(
-                            text = stringResource(R.string.expanded_requires_dark_theme),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        MainControlCard(
+                            checked = state.forceInvertEnabled,
+                            enabled = state.canWrite,
+                            busy = state.mainToggleBusy,
+                            onCheckedChange = onForceInvertChange,
                         )
-                    } else if (!state.forceInvertEnabled && state.canWrite) {
-                        Text(
-                            text = stringResource(R.string.preferences_preserved),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                        )
+                        if (state.forceInvertEnabled && !nightMode) {
+                            Text(
+                                text = stringResource(R.string.expanded_requires_dark_theme),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                            )
+                        } else if (!state.forceInvertEnabled && state.canWrite) {
+                            Text(
+                                text = stringResource(R.string.preferences_preserved),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                            )
+                        }
                     }
                 }
             }
 
             item(key = "apps-heading") {
-                Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)) {
+                Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 4.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = stringResource(R.string.apps_title),
@@ -278,60 +288,105 @@ private fun StatusSection(
     compatibility: CompatibilityStatus,
     onRetry: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+    val colors = MaterialTheme.colorScheme
+    val rootValue = when (rootStatus) {
+        RootStatus.CHECKING -> stringResource(R.string.root_checking)
+        RootStatus.GRANTED -> stringResource(R.string.root_granted)
+        RootStatus.DENIED -> stringResource(R.string.root_denied)
+    }
+    val compatibilityValue = when (compatibility) {
+        CompatibilityStatus.CHECKING -> stringResource(R.string.compat_checking)
+        CompatibilityStatus.SUPPORTED -> stringResource(R.string.compat_supported)
+        CompatibilityStatus.UNVERIFIED -> stringResource(R.string.compat_unverified)
+        CompatibilityStatus.UNSUPPORTED -> stringResource(R.string.compat_unsupported)
+    }
+    val hint = when {
+        rootStatus == RootStatus.DENIED -> stringResource(R.string.root_required_support)
+        compatibility == CompatibilityStatus.UNVERIFIED ->
+            stringResource(R.string.compat_unverified_support)
+        compatibility == CompatibilityStatus.UNSUPPORTED ->
+            stringResource(R.string.compat_sdk_support)
+        else -> null
+    }
+    val canRetry = rootStatus == RootStatus.DENIED || compatibility == CompatibilityStatus.UNVERIFIED
+
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        shape = RoundedCornerShape(24.dp),
+        color = colors.surfaceContainerHigh,
+        contentColor = colors.onSurface,
     ) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StatusItem(
-                label = stringResource(R.string.root_short),
-                confirmed = rootStatus == RootStatus.GRANTED,
-                value = when (rootStatus) {
-                    RootStatus.CHECKING -> stringResource(R.string.root_checking)
-                    RootStatus.GRANTED -> stringResource(R.string.root_granted)
-                    RootStatus.DENIED -> stringResource(R.string.root_denied)
-                },
-                modifier = Modifier.weight(1f),
-            )
-            StatusItem(
-                label = stringResource(R.string.rom_short),
-                confirmed = compatibility == CompatibilityStatus.SUPPORTED,
-                value = when (compatibility) {
-                    CompatibilityStatus.CHECKING -> stringResource(R.string.compat_checking)
-                    CompatibilityStatus.SUPPORTED -> stringResource(R.string.compat_supported)
-                    CompatibilityStatus.UNVERIFIED -> stringResource(R.string.compat_unverified)
-                    CompatibilityStatus.UNSUPPORTED -> stringResource(R.string.compat_unsupported)
-                },
-                modifier = Modifier.weight(1f),
-            )
-        }
+        BoxWithConstraints(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+            // Keep the status labels readable on narrow screens and at large font scales.
+            val stacked = maxWidth < 260.dp || LocalDensity.current.fontScale >= 1.5f
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (stacked) {
+                    StatusItem(
+                        label = stringResource(R.string.root_access),
+                        value = rootValue,
+                        confirmed = rootStatus == RootStatus.GRANTED,
+                    )
+                    StatusItem(
+                        label = stringResource(R.string.rom_compatibility),
+                        value = compatibilityValue,
+                        confirmed = compatibility == CompatibilityStatus.SUPPORTED,
+                    )
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        StatusItem(
+                            label = stringResource(R.string.root_access),
+                            value = rootValue,
+                            confirmed = rootStatus == RootStatus.GRANTED,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .width(1.dp)
+                                .background(colors.outlineVariant.copy(alpha = 0.55f)),
+                        )
+                        StatusItem(
+                            label = stringResource(R.string.rom_compatibility),
+                            value = compatibilityValue,
+                            confirmed = compatibility == CompatibilityStatus.SUPPORTED,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
 
-        val hint = when {
-            rootStatus == RootStatus.DENIED -> stringResource(R.string.root_required_support)
-            compatibility == CompatibilityStatus.UNVERIFIED ->
-                stringResource(R.string.compat_unverified_support)
-            compatibility == CompatibilityStatus.UNSUPPORTED ->
-                stringResource(R.string.compat_sdk_support)
-            else -> null
-        }
-
-        if (hint != null) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = hint,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                )
-                if (rootStatus == RootStatus.DENIED || compatibility == CompatibilityStatus.UNVERIFIED) {
-                    TextButton(onClick = onRetry) {
-                        Text(stringResource(R.string.retry))
+                if (hint != null) {
+                    if (stacked) {
+                        Text(
+                            text = hint,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                        )
+                        if (canRetry) {
+                            TextButton(onClick = onRetry, modifier = Modifier.align(Alignment.End)) {
+                                Text(stringResource(R.string.retry))
+                            }
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                text = hint,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.onSurfaceVariant,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (canRetry) {
+                                TextButton(onClick = onRetry) {
+                                    Text(stringResource(R.string.retry))
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -346,19 +401,29 @@ private fun StatusItem(
     confirmed: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        Icon(
-            imageVector = if (confirmed) Icons.Default.Check else Icons.Default.Info,
-            contentDescription = null,
-            tint = if (confirmed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(18.dp),
-        )
-        Spacer(Modifier.width(6.dp))
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
-            text = stringResource(R.string.status_format, label, value),
+            text = label,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(
+                imageVector = if (confirmed) Icons.Default.Check else Icons.Default.Info,
+                contentDescription = null,
+                tint = if (confirmed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
     }
 }
 
@@ -370,14 +435,13 @@ private fun MainControlCard(
     onCheckedChange: (Boolean) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val active = checked && enabled
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 16.dp),
         shape = RoundedCornerShape(24.dp),
-        color = if (active) colors.primaryContainer else colors.surfaceContainerHigh,
-        contentColor = if (active) colors.onPrimaryContainer else colors.onSurface,
+        color = colors.surfaceContainerHigh,
+        contentColor = colors.onSurface,
     ) {
         Row(
             modifier = Modifier
@@ -391,7 +455,10 @@ private fun MainControlCard(
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+            Column(
+                modifier = Modifier.weight(1f).padding(end = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 Text(
                     text = stringResource(R.string.expanded_dark_theme),
                     style = MaterialTheme.typography.titleMedium,
@@ -406,6 +473,7 @@ private fun MainControlCard(
                         },
                     ),
                     style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
                 )
             }
             Switch(
@@ -560,7 +628,8 @@ private fun AppRow(
             )
             if (showPackage) {
                 Text(
-                    text = app.packageName,
+                    // Prefer breaks at package segment boundaries instead of splitting a word.
+                    text = app.packageName.replace(".", ".\u200B"),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

@@ -142,6 +142,23 @@ files, otherwise `JKS`. `*.p12` and `*.pfx` are gitignored alongside the other s
 The script verifies the APK signature before copying it to the distribution directory.
 Gradle distribution downloads are checked against the official SHA-256 checksum.
 
+## 0018 - Overview and launcher refinements
+
+Separate root and ROM status into a shared neutral Monet surface with labels above
+values, retaining hints and retry. Stack status items on narrow displays or at large
+font scales. Use 16dp between overview items and 24dp before the app section.
+Keep the master card on surfaceContainerHigh in every state; express its current
+state through the text and switch rather than the card background. This supersedes
+the active master surface and compact status layout in decision 0016.
+
+Keep the pinned search, filter, and grouped application list. Allow duplicate package
+names to wrap at segment boundaries without changing their actual values or filtering.
+
+Scale the launcher and README crescent to 80% around the existing viewport center.
+The normal, round, and monochrome launcher layers share the same scaled vector.
+Use a separate unscaled vector for the in-app header; retain the existing logo
+shape, colors, and header size.
+
 ## Open questions
 
 - Definitive compatibility checks: absence of known setting keys currently blocks writes.

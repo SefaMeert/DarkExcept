@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Refined the overview with a shared root/ROM status card and more space between sections.
+- Kept the expanded dark theme card neutral in all states.
+- Reduced the launcher crescent size and improved long package name wrapping.
+
 ## 0.1.0-dev (versionCode 3) - 2026-12-22
 
 - Redesigned the main screen with a compact header, crescent icon, dynamic Monet colors, and grouped app rows.
