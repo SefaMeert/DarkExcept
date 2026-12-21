@@ -1,49 +1,51 @@
-# DarkExcept
+<p align="center">
+  <img src="docs/assets/logo.svg" width="96" alt="DarkExcept logo">
+</p>
+<h1 align="center">DarkExcept</h1>
+<p align="center">Manage Android 16's expanded dark theme, one app at a time.</p>
+<p align="center"><a href="https://github.com/SefaMeert/DarkExcept/releases/latest">Download latest release</a></p>
 
-![DarkExcept logo](docs/assets/logo.svg)
+DarkExcept is a lightweight, open-source Android utility that lets you exclude individual apps from the system's expanded dark theme without disabling it for everything else.
 
-Per-app control for Android's expanded dark theme.
+## Screenshots
 
-DarkExcept is a free, open-source Android app that lets you keep expanded dark theme enabled while excluding individual apps that do not render correctly with it. It uses Android's built-in mechanism rather than a separate dark mode engine.
+<p align="center">
+  <img src="docs/screenshots/dark.webp" width="300" alt="DarkExcept in dark theme">
+  <img src="docs/screenshots/light.webp" width="300" alt="DarkExcept in light theme">
+</p>
 
 ## Features
 
-- Enable or disable expanded dark theme.
-- Exclude individual apps without affecting the rest of the system.
-- Search by app name or package name and filter excluded or system apps.
-- Check root access and preliminary ROM compatibility.
-- Material 3 with dynamic Monet colors and automatic light/dark theme switching.
-- English and Turkish localization.
-
-No ads, analytics, internet permission, or background service.
+- Enable or disable expanded dark theme globally.
+- Exclude individual apps from expanded dark theme.
+- Search and filter installed apps.
+- Check root access and ROM compatibility.
+- Material 3 interface with Monet dynamic colors and automatic light and dark themes.
+- English and Turkish language support.
 
 ## Requirements
 
-- Android 16 (API 36). Newer Android versions have not been verified.
-- Root access.
-- A ROM that implements expanded dark theme and its per-app exclusion mechanism.
+- Android 16
+- Root access
+- A ROM that supports expanded dark theme
 
-The system must be using dark theme for expanded dark theme to have its usual visual effect. Compatibility varies between ROMs; Android version alone is not sufficient, and not all Android 16 ROMs are supported. The underlying controls have been tested on Evolution X 11.6.8 (Android 16). Other ROMs have not yet been verified.
+## Installation and usage
 
-## Usage
+1. Download `DarkExcept-1.0.0.apk` from the [latest release](https://github.com/SefaMeert/DarkExcept/releases/latest).
+2. Install the APK, open DarkExcept and grant root access.
+3. Check ROM compatibility and enable expanded dark theme.
+4. Turn off an app's switch to exclude it. Turn it back on to remove the exclusion.
 
-1. Open DarkExcept and grant root access.
-2. Check the ROM compatibility status.
-3. Enable expanded dark theme.
-4. Turn off the switch next to any app you want to exclude. Turn it back on to remove that exclusion.
+An enabled app switch means the app is not excluded; it does not guarantee that Android will force a dark appearance on it.
 
-An enabled app switch means that the app is not explicitly excluded; it does not guarantee that Android will darken the app. Exclusions are stored in system settings and are retained when expanded dark theme is disabled.
+## Compatibility
 
-## Download
+Expanded dark theme requires the system dark theme to be active. Compatibility depends on the ROM and its implementation of expanded dark theme. Not all Android 16 ROMs are supported. DarkExcept checks for the required settings before allowing changes.
 
-Version 1.0.0 is the first stable release and is awaiting final approval. After approval, `DarkExcept-1.0.0.apk` will be available on the [Releases page](https://github.com/SefaMeert/DarkExcept/releases).
+## Privacy
 
-To build the app from source, see the [build guide](docs/BUILDING.md).
-
-## Contributing
-
-Report bugs or suggest improvements through [Issues](https://github.com/SefaMeert/DarkExcept/issues). Contributions are welcome through [Pull Requests](https://github.com/SefaMeert/DarkExcept/pulls). See the [build guide](docs/BUILDING.md) for development instructions.
+DarkExcept does not require internet access or background services. Root access is used to read and modify the relevant Android system settings.
 
 ## License
 
-Licensed under the [GNU General Public License v3.0](LICENSE).
+Licensed under GPL-3.0. Free, open-source, and always ad-free.

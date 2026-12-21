@@ -31,3 +31,7 @@ Download and install `DarkExcept-1.0.0.apk` from the assets below.
 **Free, open-source, and always ad-free.**
 
 Licensed under GPL-3.0.
+
+### SHA-256 Checksum
+
+`14DDA3B71DD4409A868634008C1CF3F3A6331C21D09943E364C3865C3FC34EA5`

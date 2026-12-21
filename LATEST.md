@@ -2,7 +2,8 @@
 
 ## 1.0.0 (versionCode 5) - 2026-12-22
 
-Status: Signed release APK verified locally. Publication awaits final owner approval.
+Status: Device acceptance passed and the owner approved publication. GitHub Release
+publication is in progress.
 
 - Artifact: `dist/DarkExcept-1.0.0.apk`
   (the script output is also kept as `dist/DarkExcept-1.0.0-5-release.apk`)
@@ -22,7 +23,7 @@ Status: Signed release APK verified locally. Publication awaits final owner appr
 
 ### Pending
 
-- Final owner approval and GitHub Release publication.
-- Release notes draft: [docs/RELEASE_NOTES_1.0.0.md](docs/RELEASE_NOTES_1.0.0.md).
+- GitHub Release publication (`v1.0.0`) and post-release verification.
+- Release notes: [docs/RELEASE_NOTES_1.0.0.md](docs/RELEASE_NOTES_1.0.0.md).
 
 See [CHANGELOG.md](CHANGELOG.md) and [TODO.md](TODO.md).
