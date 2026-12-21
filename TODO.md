@@ -7,4 +7,4 @@
 - [ ] Strengthen ROM compatibility detection if reliable framework evidence can be found.
 - [ ] Evaluate Material 3 Expressive components when upgrading dependencies.
 - [ ] Evaluate multi-user settings support.
-- [ ] Publish the first APK release after on-device acceptance.
+- [x] Publish the first APK release after on-device acceptance.
