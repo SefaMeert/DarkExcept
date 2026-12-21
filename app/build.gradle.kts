@@ -27,6 +27,11 @@ val releaseSigning = mapOf(
     "keyPassword" to signingValue("keyPassword", "DARKEXCEPT_KEY_PASSWORD"),
 )
 val releaseStoreFile = releaseSigning["storeFile"]?.let { rootProject.file(it) }
+val releaseStoreType = signingValue("storeType", "DARKEXCEPT_KEYSTORE_TYPE")
+    ?: when (releaseStoreFile?.extension?.lowercase()) {
+        "p12", "pfx" -> "PKCS12"
+        else -> "JKS"
+    }
 val hasReleaseSigning = releaseStoreFile?.isFile == true && releaseSigning.values.all { it != null }
 
 android {
@@ -37,7 +42,7 @@ android {
         applicationId = "com.sefameert.darkexcept"
         minSdk = 36
         targetSdk = 36
-        versionCode = 2
+        versionCode = 3
         versionName = "0.1.0-dev"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -47,6 +52,7 @@ android {
         if (hasReleaseSigning) {
             create("release") {
                 storeFile = releaseStoreFile
+                storeType = releaseStoreType
                 storePassword = releaseSigning.getValue("storePassword")
                 keyAlias = releaseSigning.getValue("keyAlias")
                 keyPassword = releaseSigning.getValue("keyPassword")

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.1.0-dev (versionCode 3) - 2026-12-22
+
+First signed release build.
+
+- Stage 02B interface: compact header and root/ROM status, crescent icon, Monet master
+  control, pinned search/filter row, grouped app surfaces, and package names for duplicate
+  app labels.
+- Added `AppListFilter` and its unit tests (32 tests total).
+- Added PKCS12 keystore support. `DARKEXCEPT_KEYSTORE_TYPE` overrides auto-detection for
+  `.p12`/`.pfx` files.
+- Added `scripts/build-release.ps1`: reads the signing password from Windows Credential
+  Manager with `CredReadW`, exposes it to Gradle only through `DARKEXCEPT_*` environment
+  variables, runs with `--no-daemon`, and clears the variables in a `finally` block.
+- Produced `dist/DarkExcept-0.1.0-dev-3-release.apk` (APK Signature Scheme v2 verified).
+- No GitHub Release was created and no APK was published.
+
 ## 0.1.0-dev (versionCode 2) - 2026-12-22
 
 Theme infrastructure, interface fixes, and project identity.

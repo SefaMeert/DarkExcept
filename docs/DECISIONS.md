@@ -152,6 +152,19 @@ navy (#252B38). The normal/round adaptive icon references its foreground as the
 monochrome layer for system-controlled themed icons. The README SVG is at
 docs/assets/logo.svg. Fixed brand colors apply only to the logo; the UI uses Monet.
 
+## 0017 - Release build script and PKCS12 signing (Build 3)
+
+Read the signing password from Windows Credential Manager with `CredReadW` in
+`scripts/build-release.ps1` (PowerShell 5.1 compatible). Export it only as the existing
+`DARKEXCEPT_*` environment variables for the Gradle invocation, run Gradle with
+`--no-daemon`, and remove the variables in a `finally` block. Never write the password to
+a file, print it, or pass it as an argument.
+
+The owner's keystore is a PKCS12 file outside the repository. `storeType` is therefore
+configurable through `DARKEXCEPT_KEYSTORE_TYPE` and defaults to `PKCS12` for `.p12`/`.pfx`
+files, otherwise `JKS`. `*.p12` and `*.pfx` are gitignored alongside the other signing
+material.
+
 ## Open questions
 
 - Definitive compatibility checks: absence of known setting keys currently blocks writes.

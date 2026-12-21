@@ -1,39 +1,42 @@
 # Latest
 
-## Stage 02B — Interface and crescent icon (2026-12-22)
+## Build 3 - signed release (2026-12-22)
 
-Status: Approved Stage 02B source changes are committed. Local tests, lint, a new debug APK,
-and on-device acceptance are pending.
+Status: Signed release APK produced and verified locally. On-device acceptance is pending.
 
-- Compact DarkExcept header, crescent icon, and root/ROM status.
-- Monet primaryContainer for the enabled master control; existing warnings, errors, and retry retained.
-- Pinned search and filter row with all/excluded and system-app visibility options.
-- App-name/package search and package names for duplicate app labels.
-- Grouped Monet surfaces with 2dp spacing and full-row switch interaction.
-- Adaptive and themed crescent launcher icon; README SVG.
-- Five new AppListFilter unit tests. Root access, compatibility algorithm, settings writes,
-  observers, application ID, dependencies, and signing remain unchanged.
+### Artifact
 
-### Last verified APK
+- Version: `0.1.0-dev` / versionCode 3.
+- APK: `dist/DarkExcept-0.1.0-dev-3-release.apk`.
+- SHA-256: `447489818A93B8FF14AAD62CB4CEDDE8D1FC04B00E7C5CF1CF5396910B1169A7`.
+- Signer certificate: `CN=DarkExcept, O=DarkExcept`.
+- APK signature: verified with `apksigner` using APK Signature Scheme v2.
+- Previous APKs are preserved: `dist/DarkExcept-0.1.0-dev-2-debug.apk`,
+  `dist/DarkEx-0.1.0-dev-2-debug.apk`, `dist/DarkEx-0.1.0-dev-debug.apk`.
 
-- Version: 0.1.0-dev / versionCode 2.
-- Local artifact: `dist/DarkExcept-0.1.0-dev-2-debug.apk`.
-- SHA-256: `6C3BB646BF665F485B737B693959A977865F723B869B67DBBEF2DF9101933E18`.
-- Previous verification: 27 unit tests passed; lint and debug build succeeded.
-- Stage 02B has not yet been built or tested. The local verification step will increase the
-  version code and record the new changelog entry after a successful APK build.
+### Verification
 
-### Next verification
+- 32 unit tests passed.
+- `:app:lintDebug` passed.
+- `:app:assembleRelease` passed with `--no-daemon`.
+- The signing password was read from Windows Credential Manager
+  (`DarkExcept.Release.Signing`, user `darkexcept`) by `scripts/build-release.ps1`;
+  no secret was written to disk or logs.
+- No GitHub Release was created and no APK was uploaded.
 
-- Run `:app:testDebugUnitTest`, `:app:lintDebug`, and `:app:assembleDebug`; Build 3 on success.
-- Check light/dark Monet, large fonts, landscape, keyboard/insets, pinned search and filter,
-  filter combinations, empty results, duplicate app labels, grouped corners, and
-  normal/round/themed launcher icons.
-- Verify that the master switch and app exclusions still work.
-- ROM compatibility detection remains a separate research task. No release signing or publication.
+### Included
 
-### Documentation
+- Stage 02B interface: compact header and root/ROM status, crescent icon, Monet master
+  control, pinned search/filter row, grouped app surfaces, and package names for duplicate
+  app labels.
+- `AppListFilter` with unit tests.
+- PKCS12 keystore support (`DARKEXCEPT_KEYSTORE_TYPE`, auto-detected for `.p12`/`.pfx`).
+- Reusable Credential Manager based release build script.
+- Version code increased to 3.
 
-Public project documentation is maintained in English. README is user-facing;
-build and signing instructions are in [docs/BUILDING.md](docs/BUILDING.md).
-This documentation-only revision does not change APK or verification status.
+### On-device checks
+
+- Root permission, compatibility detection, master switch, and per-app exclusions.
+- Persistence of exclusions after reboot.
+- Light/dark Monet, large fonts, landscape, keyboard/insets, filter combinations, empty
+  results, duplicate labels, and launcher icon variants.
