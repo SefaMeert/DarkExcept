@@ -1,28 +1,31 @@
 # Latest development build
 
-## 0.1.0-dev (versionCode 3) - 2026-12-22
+## 0.1.0-dev (versionCode 4) - 2026-12-22
 
 Status: Signed release APK verified locally. On-device acceptance is pending.
 
-- Artifact: `DarkExcept-0.1.0-dev-3-release.apk`
-- SHA-256: `447489818A93B8FF14AAD62CB4CEDDE8D1FC04B00E7C5CF1CF5396910B1169A7`
-- APK signature: verified using APK Signature Scheme v2.
-- Unit tests: 32 passed.
-- Lint and release compilation: passed.
+- Artifact: `dist/DarkExcept-0.1.0-dev-4-release.apk`
+- SHA-256: `2006A68361259B6192E35D729253E12AAE78A5327CFAF39CAD37A58D851E04AE`
+- APK signature: verified with `apksigner` using APK Signature Scheme v2
+  (RSA 2048, certificate `CN=DarkExcept, O=DarkExcept`).
+- Unit tests: 32 passed in both the debug and release variants.
+- Lint and signed release compilation: passed.
 
-### Changes after Build 3
+### Changes in this build
 
-- Documentation and release build tooling were refined.
-- Gradle distribution checksum verification was added and the wrapper JAR checksum was checked against the official Gradle checksum.
-- The release script now requires APK signature verification before copying the artifact.
-- The overview now uses a separate root/ROM status card, more spacing, and a state-independent master control surface.
-- The launcher and README crescent marks are 20% smaller; the in-app header mark is unchanged. Duplicate package labels prefer line breaks at segment boundaries.
-- The APK above predates these changes; the updated source and tooling still require a new local build and verification.
+- Shared root/ROM status card, more spacing between sections, and a neutral expanded dark
+  theme card in all states.
+- Smaller launcher crescent and better line wrapping for long package names.
+- Refined release tooling: signature verification before copying, Gradle wrapper
+  checksum verification, and safer signing environment handling.
 
 ### Pending
 
 - Verify root permission, ROM compatibility, the master switch, and per-app exclusions.
 - Check exclusion persistence after reboot.
-- Review light/dark themes, large font sizes, landscape, keyboard insets, filters, duplicate labels, and launcher icons.
+- Review the status card, spacing, master surface, package name wrapping, and launcher
+  crescent.
+- Review light/dark themes, large font sizes, landscape, keyboard insets, filters,
+  duplicate labels, localization, and system insets.
 
 See [CHANGELOG.md](CHANGELOG.md) and [TODO.md](TODO.md).

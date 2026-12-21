@@ -1,10 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-dev (versionCode 4) - 2026-12-22
 
 - Refined the overview with a shared root/ROM status card and more space between sections.
 - Kept the expanded dark theme card neutral in all states.
 - Reduced the launcher crescent size and improved long package name wrapping.
+- Hardened the release tooling; the signed APK is verified before it is copied to `dist/`.
 
 ## 0.1.0-dev (versionCode 3) - 2026-12-22
 
