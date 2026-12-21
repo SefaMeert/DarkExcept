@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DarkExcept</string>
+
+    <string name="screen_title">Expanded dark theme</string>
+
+    <string name="root_access">Root access</string>
+    <string name="root_checking">Checking…</string>
+    <string name="root_granted">Granted</string>
+    <string name="root_denied">Not granted</string>
+    <string name="root_required_support">Root access is required.</string>
+
+    <string name="rom_compatibility">ROM compatibility</string>
+    <string name="compat_checking">Checking…</string>
+    <string name="compat_supported">Supported</string>
+    <string name="compat_unverified">Not verified</string>
+    <string name="compat_unsupported">Not supported</string>
+    <string name="compat_sdk_support">Android 16 (SDK 36) or newer is required.</string>
+    <string name="compat_unverified_support">Could not be verified on this ROM. Writes are disabled.</string>
+
+    <string name="expanded_dark_theme">Expanded dark theme</string>
+    <string name="expanded_dark_theme_summary">Darkens apps that do not support dark theme.</string>
+    <string name="expanded_requires_dark_theme">Standard dark theme is off, so expanded mode has no effect right now.</string>
+
+    <string name="apps_title">Apps</string>
+    <string name="apps_description">Turn off a switch to exclude an app.</string>
+    <string name="search_apps">Search apps</string>
+    <string name="clear_search">Clear search</string>
+    <string name="show_system_apps">Show system apps</string>
+    <string name="loading_apps">Loading apps…</string>
+    <string name="no_apps_found">No apps found.</string>
+    <string name="app_excluded">Excluded</string>
+
+    <string name="retry">Retry</string>
+
+    <string name="error_root_required">Root access is required for this change.</string>
+    <string name="error_not_compatible">ROM compatibility could not be verified; the change was blocked.</string>
+    <string name="error_read_failed">Could not read the current system settings.</string>
+    <string name="error_write_failed">The system did not keep the new value; the display was restored to the actual state.</string>
+    <string name="error_invalid_package">The app package name is invalid; no command was run.</string>
+    <string name="error_apps_failed">Could not load the installed apps.</string>
+    <string name="root_short">Root</string>
+    <string name="rom_short">ROM</string>
+    <string name="status_format">%1$s: %2$s</string>
+    <string name="control_enabled">Enabled</string>
+    <string name="control_disabled">Disabled</string>
+    <string name="control_unavailable">Unavailable</string>
+    <string name="control_applying">Applying…</string>
+    <string name="preferences_preserved">App preferences are retained.</string>
+    <string name="excluded_count">%1$d excluded</string>
+    <string name="filter_all">All apps</string>
+    <string name="filter_excluded">Excluded apps</string>
+    <string name="filters">Filters</string>
+    <string name="filters_active">Filters active</string>
+</resources>

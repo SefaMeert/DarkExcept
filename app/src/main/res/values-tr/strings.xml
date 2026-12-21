@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DarkExcept</string>
+
+    <string name="screen_title">Genişletilmiş koyu tema</string>
+
+    <string name="root_access">Root erişimi</string>
+    <string name="root_checking">Kontrol ediliyor…</string>
+    <string name="root_granted">Verildi</string>
+    <string name="root_denied">Verilmedi</string>
+    <string name="root_required_support">Root erişimi gerekli.</string>
+
+    <string name="rom_compatibility">ROM uyumluluğu</string>
+    <string name="compat_checking">Kontrol ediliyor…</string>
+    <string name="compat_supported">Uyumlu</string>
+    <string name="compat_unverified">Doğrulanamadı</string>
+    <string name="compat_unsupported">Desteklenmiyor</string>
+    <string name="compat_sdk_support">Android 16 (SDK 36) veya üzeri gerekir.</string>
+    <string name="compat_unverified_support">Bu ROM\'da doğrulanamadı. Yazma işlemleri kapalı.</string>
+
+    <string name="expanded_dark_theme">Genişletilmiş koyu tema</string>
+    <string name="expanded_dark_theme_summary">Koyu temayı desteklemeyen uygulamaları koyulaştırır.</string>
+    <string name="expanded_requires_dark_theme">Standart koyu tema kapalı olduğu için genişletilmiş mod şu anda etkisiz.</string>
+
+    <string name="apps_title">Uygulamalar</string>
+    <string name="apps_description">Hariç tutmak için uygulamanın anahtarını kapatın.</string>
+    <string name="search_apps">Uygulama ara</string>
+    <string name="clear_search">Aramayı temizle</string>
+    <string name="show_system_apps">Sistem uygulamalarını göster</string>
+    <string name="loading_apps">Uygulamalar yükleniyor…</string>
+    <string name="no_apps_found">Uygulama bulunamadı.</string>
+    <string name="app_excluded">Hariç tutuldu</string>
+
+    <string name="retry">Yeniden dene</string>
+
+    <string name="error_root_required">Bu değişiklik için root erişimi gerekir.</string>
+    <string name="error_not_compatible">ROM uyumluluğu doğrulanamadı; değişiklik engellendi.</string>
+    <string name="error_read_failed">Mevcut sistem ayarları okunamadı.</string>
+    <string name="error_write_failed">Sistem yeni değeri korumadı; arayüz gerçek duruma geri alındı.</string>
+    <string name="error_invalid_package">Uygulama paket adı geçersiz; komut çalıştırılmadı.</string>
+    <string name="error_apps_failed">Kurulu uygulamalar yüklenemedi.</string>
+    <string name="root_short">Root</string>
+    <string name="rom_short">ROM</string>
+    <string name="status_format">%1$s: %2$s</string>
+    <string name="control_enabled">Etkin</string>
+    <string name="control_disabled">Kapalı</string>
+    <string name="control_unavailable">Kullanılamıyor</string>
+    <string name="control_applying">Uygulanıyor…</string>
+    <string name="preferences_preserved">Uygulama tercihleri korunuyor.</string>
+    <string name="excluded_count">%1$d hariç tutulan</string>
+    <string name="filter_all">Tüm uygulamalar</string>
+    <string name="filter_excluded">Hariç tutulanlar</string>
+    <string name="filters">Filtreler</string>
+    <string name="filters_active">Filtreler etkin</string>
+</resources>
