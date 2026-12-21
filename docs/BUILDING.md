@@ -29,6 +29,7 @@ On Linux or macOS:
 
 The debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
 The latest verified development artifact and its checksum are recorded in [LATEST.md](../LATEST.md).
+The wrapper validates the Gradle distribution using its pinned SHA-256 checksum.
 
 ## Release signing
 
@@ -53,11 +54,16 @@ build is unsigned and must not be distributed as an official release.
 
 ### Signed release on Windows (Credential Manager)
 
-The owner's signing password is stored in Windows Credential Manager:
+Create a Generic Credential in Windows Credential Manager for your signing password.
+The included script uses these configurable defaults:
 
-- Target: `DarkExcept.Release.Signing`
-- User name: `darkexcept`
+- Credential target: `DarkExcept.Release.Signing`
+- Credential user name: `darkexcept`
 - Keystore: `%USERPROFILE%\DarkExcept-release.p12` (PKCS12, alias `darkexcept`)
+
+Use `Get-Help .\scripts\build-release.ps1 -Full` for parameter overrides. The Android SDK
+Build Tools must be installed. If `apksigner` cannot be located automatically, supply
+its full path using `-ApkSignerPath`. The script expects the same password for the keystore and key.
 
 Run:
 
@@ -65,12 +71,13 @@ Run:
 .\scripts\build-release.ps1
 ```
 
-The script reads the password with `CredReadW` through P/Invoke, sets the
-`DARKEXCEPT_*` variables only for the Gradle process, runs unit tests, lint, and
-`assembleRelease` with `--no-daemon`, copies the APK to
-`dist/DarkExcept-<versionName>-<versionCode>-release.apk`, prints its SHA-256, and removes
-the variables in a `finally` block. The password is never written to a file, printed, or
-passed as a command-line argument.
+The script reads the credential with `CredReadW`, temporarily sets the `DARKEXCEPT_*`
+process environment variables, and runs unit tests, lint, and `assembleRelease` with
+`--no-daemon` and `--no-configuration-cache`. It restores the previous environment even
+if Gradle fails. It then runs `apksigner verify --verbose --print-certs` and only copies
+a successfully verified APK to `dist/DarkExcept-<versionName>-<versionCode>-release.apk`.
+The script prints the APK SHA-256 and does not write the password to a file, print it,
+or pass it as a command-line argument.
 
 Never commit signing keys, passwords, `keystore.properties`, local SDK configuration,
 APK files, or build outputs. The private key must remain under the owner's control.

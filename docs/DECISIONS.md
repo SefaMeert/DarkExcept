@@ -52,20 +52,13 @@ The UI reflects external settings changes without a background service.
 Use one screen with LazyColumn, Material 3, and dynamicDarkColorScheme/
 dynamicLightColorScheme. Follow the system light/dark setting. Use enableEdgeToEdge()
 and WindowInsets.safeDrawing. No custom accent colors or unnecessary decoration.
-Material 3 version 1.3.1 was selected from the available Gradle cache; newer Expressive
-components may be evaluated separately.
+Material 3 is pinned in the build configuration; newer Expressive components may be evaluated separately.
 
 ## 0008 - Localization
 
 English is the default resource set; Turkish translations are in values-tr.
 The localeConfig declares en and tr. Follow the device language. Public project
 documentation is maintained in English.
-
-## 0009 - Initial development and Git
-
-Initial development used local files only, by owner request. Debug APKs were built
-without a release keystore. The public repository was initialized after the
-DarkExcept identity was selected; see decisions 0014 and 0015.
 
 ## 0010 - Framework mechanism and limitations
 
@@ -88,13 +81,6 @@ Device framework analysis confirmed the following native settings and behavior:
 The native exclusion and master switch were verified on Evolution X 11.6.8
 (Android 16). Behavior on other ROMs requires separate device verification.
 
-## 0011 - DarQ comparison
-
-KieronQuinn/DarQ (archived) provides force dark on Android 10+ via root/Shizuku and Xposed
-mechanisms. No evidence was found that it manages the new Android 16 force-invert
-override lists. Rove24/DarQ claims Android 16+ support, but its implementation was not
-verified. DarkExcept directly manages the native override mechanism.
-
 ## 0012 - Text visibility fix (Stage 02A)
 
 Primary text was invisible on dark backgrounds, while secondary text, icons, and
@@ -116,21 +102,11 @@ short and show the dark-theme warning only when relevant. Use dynamic Monet colo
 
 This layout was subsequently refined in decision 0016.
 
-## 0014 - Project identity
-
-The initial temporary name was DarkEx. The final app name is DarkExcept, with
-namespace/application ID `com.sefameert.darkexcept`, public repository
-`https://github.com/SefaMeert/DarkExcept`, and GPL-3.0 license.
-
-The identity change retained version 0.1.0-dev / versionCode 2. Previous local
-development APKs remain untracked under their historical names.
-
 ## 0015 - Release signing
 
 Read signing configuration from DARKEXCEPT_* environment variables first, then
 gitignored keystore.properties. Only configure signing if all four values and the
-keystore file exist. The owner controls the persistent private key. Do not create
-or publish a key. Debug builds remain independent; an unsigned release must not be
+keystore file exist. Release maintainers must control their persistent private keys. Never commit or publish them. Debug builds remain independent; an unsigned release must not be
 distributed as an official release. See [BUILDING.md](BUILDING.md).
 
 ## 0016 - Compact interface and icon (Stage 02B)
@@ -157,13 +133,14 @@ docs/assets/logo.svg. Fixed brand colors apply only to the logo; the UI uses Mon
 Read the signing password from Windows Credential Manager with `CredReadW` in
 `scripts/build-release.ps1` (PowerShell 5.1 compatible). Export it only as the existing
 `DARKEXCEPT_*` environment variables for the Gradle invocation, run Gradle with
-`--no-daemon`, and remove the variables in a `finally` block. Never write the password to
+`--no-daemon` and `--no-configuration-cache`, and restore the previous environment in a `finally` block. Never write the password to
 a file, print it, or pass it as an argument.
 
-The owner's keystore is a PKCS12 file outside the repository. `storeType` is therefore
+Keep signing keystores outside the repository. `storeType` is
 configurable through `DARKEXCEPT_KEYSTORE_TYPE` and defaults to `PKCS12` for `.p12`/`.pfx`
-files, otherwise `JKS`. `*.p12` and `*.pfx` are gitignored alongside the other signing
-material.
+files, otherwise `JKS`. `*.p12` and `*.pfx` are gitignored alongside the other signing material.
+The script verifies the APK signature before copying it to the distribution directory.
+Gradle distribution downloads are checked against the official SHA-256 checksum.
 
 ## Open questions
 

@@ -9,7 +9,7 @@ class PackageNamesTest {
     @Test
     fun `accepts normal android package names`() {
         assertTrue(PackageNames.isValid("com.example.app"))
-        assertTrue(PackageNames.isValid("com.pryshedko.mtisland"))
+        assertTrue(PackageNames.isValid("org.example.overlay"))
         assertTrue(PackageNames.isValid("a.b2.c_d"))
     }
 

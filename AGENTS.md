@@ -22,9 +22,9 @@ Project-specific instructions for agents working on DarkExcept. User instruction
 - Block writes when root access or preliminary ROM compatibility cannot be established.
 - Use dynamic Monet colors; fixed brand colors are permitted only in the app logo.
 - Use existing dependencies before adding new ones. Dependency versions are intentionally pinned.
-- Never commit keystores, passwords, local configuration, or `.opencode/`. Use the gitignored
-  `keystore.properties` or `DARKEXCEPT_*` environment variables for release signing.
-  Do not create a keystore without the owner's approval.
+- Never commit keystores, passwords, local configuration, or session notes. Prefer temporary
+  `DARKEXCEPT_*` environment variables for signing; a gitignored `keystore.properties` is an optional fallback.
+  Verify the signed APK before distribution. Do not create a keystore without maintainer approval.
 - New files must be GPL-3.0 compatible.
 - Public documentation, commit messages, changelogs, source comments, and technical reports must be in English.
   Keep translated app resources in their respective locales (including Turkish).
@@ -50,4 +50,3 @@ See [docs/BUILDING.md](docs/BUILDING.md).
 - `TODO.md`: next steps.
 - `docs/DECISIONS.md`: technical decisions and limitations.
 - `docs/BUILDING.md`: build, test, and signing instructions.
-- `.opencode/HANDOFF.md`: local handoff notes (not tracked by Git).

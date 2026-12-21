@@ -40,6 +40,10 @@ DarkExcept is currently in development. Public APK releases will be available on
 
 To build the app from source, see the [build guide](docs/BUILDING.md).
 
+## Contributing
+
+Report bugs or suggest improvements through [Issues](https://github.com/SefaMeert/DarkExcept/issues). Contributions are welcome through [Pull Requests](https://github.com/SefaMeert/DarkExcept/pulls). See the [build guide](docs/BUILDING.md) for development instructions.
+
 ## License
 
 Licensed under the [GNU General Public License v3.0](LICENSE).

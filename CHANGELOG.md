@@ -2,44 +2,21 @@
 
 ## 0.1.0-dev (versionCode 3) - 2026-12-22
 
-First signed release build.
-
-- Stage 02B interface: compact header and root/ROM status, crescent icon, Monet master
-  control, pinned search/filter row, grouped app surfaces, and package names for duplicate
-  app labels.
-- Added `AppListFilter` and its unit tests (32 tests total).
-- Added PKCS12 keystore support. `DARKEXCEPT_KEYSTORE_TYPE` overrides auto-detection for
-  `.p12`/`.pfx` files.
-- Added `scripts/build-release.ps1`: reads the signing password from Windows Credential
-  Manager with `CredReadW`, exposes it to Gradle only through `DARKEXCEPT_*` environment
-  variables, runs with `--no-daemon`, and clears the variables in a `finally` block.
-- Produced `dist/DarkExcept-0.1.0-dev-3-release.apk` (APK Signature Scheme v2 verified).
-- No GitHub Release was created and no APK was published.
+- Redesigned the main screen with a compact header, crescent icon, dynamic Monet colors, and grouped app rows.
+- Added pinned search, filters for excluded and system apps, and package names for duplicate app labels.
+- Added PKCS12 signing support and a reusable Windows release build script.
+- Expanded unit test coverage to 32 tests.
 
 ## 0.1.0-dev (versionCode 2) - 2026-12-22
 
-Theme infrastructure, interface fixes, and project identity.
-
-- Renamed the project to **DarkExcept** with application ID `com.sefameert.darkexcept`
-  and repository `SefaMeert/DarkExcept`.
-- Added the GPL-3.0 license.
-- Prepared optional release signing using environment variables or a gitignored
-  `keystore.properties` file; no keystore was created.
-- Fixed missing text by providing Compose `Surface` and its semantic content colors.
-  No hardcoded white text was introduced.
-- Refined the interface with compact root/ROM status, a Monet master switch,
-  a filled search field, system-app filter, and denser app rows.
-- Simplified descriptions and made the standard dark theme warning contextual.
-- Increased the version code to 2; existing functionality and all 27 unit tests were retained.
+- Fixed text visibility in light and dark themes using semantic Material colors.
+- Refined the root and ROM status, master switch, search, and app rows.
+- Made the standard dark theme warning contextual.
+- Adopted the DarkExcept name and GPL-3.0 license.
 
 ## 0.1.0-dev (versionCode 1) - 2026-12-21
 
-First working development build.
-
-- Single-screen Compose UI with root and ROM status, expanded dark theme switch,
-  app list, search, and system-app filter.
-- Root-shell settings access with read-back verification after each write.
-- Per-app exclusion management that preserves other entries and never changes the enable list.
-- Dynamic Monet colors, edge-to-edge layout, English and Turkish localization.
-- Unit tests covering list parsing, package-name validation, compatibility, write verification,
-  failed writes, and shell quoting.
+- Added root-based management of Android's expanded dark theme and per-app exclusions.
+- Added app search, system-app filtering, and read-back verification for settings writes.
+- Preserved unrelated exclusion entries and the explicit enable list.
+- Added dynamic Monet colors, edge-to-edge layout, English and Turkish localization, and unit tests.
