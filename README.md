@@ -19,11 +19,11 @@ No ads, analytics, internet permission, or background service.
 
 ## Requirements
 
-- Android 16 (API 36) or newer.
+- Android 16 (API 36). Newer Android versions have not been verified.
 - Root access.
 - A ROM that implements expanded dark theme and its per-app exclusion mechanism.
 
-The system must be using dark theme for expanded dark theme to have its usual visual effect. Compatibility varies between ROMs; Android version alone is not sufficient. The underlying controls have been tested on Evolution X 11.6.8 (Android 16). Other ROMs have not yet been verified.
+The system must be using dark theme for expanded dark theme to have its usual visual effect. Compatibility varies between ROMs; Android version alone is not sufficient, and not all Android 16 ROMs are supported. The underlying controls have been tested on Evolution X 11.6.8 (Android 16). Other ROMs have not yet been verified.
 
 ## Usage
 
@@ -36,7 +36,7 @@ An enabled app switch means that the app is not explicitly excluded; it does not
 
 ## Download
 
-DarkExcept is currently in development. Public APK releases will be available on the [Releases page](https://github.com/SefaMeert/DarkExcept/releases).
+Version 1.0.0 is the first stable release and is awaiting final approval. After approval, `DarkExcept-1.0.0.apk` will be available on the [Releases page](https://github.com/SefaMeert/DarkExcept/releases).
 
 To build the app from source, see the [build guide](docs/BUILDING.md).
 

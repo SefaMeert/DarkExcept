@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.0 (versionCode 5) - 2026-12-22
+
+First stable release. No functional or interface changes from Build 4.
+
+- Promoted the application to stable version 1.0.0.
+- Signed release APK produced with the existing release signing setup.
+- Requirements: Android 16, root access, and a ROM that supports expanded dark theme.
+  Compatibility may vary by ROM.
+
 ## 0.1.0-dev (versionCode 4) - 2026-12-22
 
 - Refined the overview with a shared root/ROM status card and more space between sections.

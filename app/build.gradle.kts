@@ -42,8 +42,8 @@ android {
         applicationId = "com.sefameert.darkexcept"
         minSdk = 36
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.1.0-dev"
+        versionCode = 5
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
