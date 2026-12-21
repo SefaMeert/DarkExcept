@@ -3,7 +3,7 @@
 </p>
 <h1 align="center">DarkExcept</h1>
 <p align="center">Manage Android 16's expanded dark theme, one app at a time.</p>
-<p align="center"><a href="https://github.com/SefaMeert/DarkExcept/releases/latest">Download latest release</a></p>
+<p align="center"><a href="https://github.com/SefaMeert/DarkExcept/releases/latest"><img src="https://img.shields.io/badge/Download-Latest_Release-238636?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="Download latest release"></a></p>
 
 DarkExcept is a lightweight, open-source Android utility that lets you exclude individual apps from the system's expanded dark theme without disabling it for everything else.
 
