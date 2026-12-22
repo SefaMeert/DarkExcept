@@ -19,6 +19,11 @@ data class PackageWriteResult(
     val actualList: List<String>?,
 )
 
+data class RootProbe(
+    val available: Boolean,
+    val detail: String?,
+)
+
 /**
  * Reads and writes the Android 16 force-invert settings through a root shell.
  *
@@ -28,10 +33,18 @@ data class PackageWriteResult(
 class ForceInvertRepository(
     private val runner: CommandRunner,
 ) {
-    fun isRootAvailable(): Boolean {
+    fun probeRoot(): RootProbe {
         val result = runner.run("id")
-        return result.succeeded && ROOT_UID.containsMatchIn(result.output)
+        val available = result.succeeded && ROOT_UID.containsMatchIn(result.output)
+        val detail = if (available) {
+            null
+        } else {
+            result.trimmedOutput.ifEmpty { "exit code ${result.exitCode}" }
+        }
+        return RootProbe(available, detail)
     }
+
+    fun isRootAvailable(): Boolean = probeRoot().available
 
     fun readForceInvertEnabled(): Boolean? {
         val result = runner.run("settings get secure ${SettingsKeys.FORCE_INVERT_ENABLED_SECURE}")

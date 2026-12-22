@@ -1,55 +1,96 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">DarkExcept</string>
+    <string name="back">Back</string>
 
-    <string name="screen_title">Expanded dark theme</string>
+    <string name="privilege_method">Privilege method</string>
+    <string name="backend_root">Root</string>
+    <string name="backend_shizuku">Shizuku</string>
 
-    <string name="root_access">Root access</string>
     <string name="root_checking">Checking…</string>
     <string name="root_granted">Granted</string>
-    <string name="root_denied">Not granted</string>
-    <string name="root_required_support">Root access is required.</string>
+    <string name="root_unavailable">Could not be obtained</string>
+    <string name="root_unavailable_help">Root access could not be obtained. Grant DarkExcept access in your root manager and restart the app if necessary.</string>
+
+    <string name="shizuku_server_uid">Shizuku server UID</string>
+    <string name="user_service_uid">UserService UID</string>
+    <string name="request_permission">Request permission</string>
+    <string name="shizuku_not_running_help">Shizuku is not running. Install it if needed, start it, then retry.</string>
+    <string name="shizuku_permission_help">Grant Shizuku permission to DarkExcept. Permission is only requested when you tap the button.</string>
+    <string name="shizuku_error_help">The Shizuku service could not be connected. Start Shizuku again or retry.</string>
+    <string name="shizuku_ready_help">Permission granted. Connecting automatically…</string>
+    <string name="shizuku_root_backed_warning">Shizuku is running as root (UID 0). Start Shizuku through ADB to verify shell UID 2000.</string>
+
+    <string name="status_not_running">Not running</string>
+    <string name="status_ready">Ready</string>
+    <string name="status_permission_required">Permission required</string>
+    <string name="status_permission_denied">Permission denied</string>
+    <string name="status_connecting">Connecting</string>
+    <string name="status_connected">Connected</string>
+    <string name="status_error">Error</string>
 
     <string name="rom_compatibility">ROM compatibility</string>
     <string name="compat_checking">Checking…</string>
     <string name="compat_supported">Supported</string>
     <string name="compat_unverified">Not verified</string>
     <string name="compat_unsupported">Not supported</string>
-    <string name="compat_sdk_support">Android 16 (SDK 36) or newer is required.</string>
-    <string name="compat_unverified_support">Could not be verified on this ROM. Writes are disabled.</string>
+    <string name="compat_unsupported_warning">This ROM is not supported.</string>
 
     <string name="expanded_dark_theme">Expanded dark theme</string>
     <string name="expanded_dark_theme_summary">Darkens apps that do not support dark theme.</string>
     <string name="expanded_requires_dark_theme">Standard dark theme is off, so expanded mode has no effect right now.</string>
+    <string name="preferences_are_preserved">Exclusions are retained while expanded dark theme is off.</string>
 
     <string name="apps_title">Apps</string>
-    <string name="apps_description">Turn off a switch to exclude an app.</string>
+    <string name="home_apps_description">Review apps and exclusions.</string>
+    <string name="exclusions_unknown">Exclusions: unknown</string>
+    <string name="excluded_count">%1$d excluded</string>
     <string name="search_apps">Search apps</string>
     <string name="clear_search">Clear search</string>
     <string name="show_system_apps">Show system apps</string>
     <string name="loading_apps">Loading apps…</string>
     <string name="no_apps_found">No apps found.</string>
     <string name="app_excluded">Excluded</string>
-
-    <string name="retry">Retry</string>
-
-    <string name="error_root_required">Root access is required for this change.</string>
-    <string name="error_not_compatible">ROM compatibility could not be verified; the change was blocked.</string>
-    <string name="error_read_failed">Could not read the current system settings.</string>
-    <string name="error_write_failed">The system did not keep the new value; the display was restored to the actual state.</string>
-    <string name="error_invalid_package">The app package name is invalid; no command was run.</string>
-    <string name="error_apps_failed">Could not load the installed apps.</string>
-    <string name="root_short">Root</string>
-    <string name="rom_short">ROM</string>
-    <string name="status_format">%1$s: %2$s</string>
-    <string name="control_enabled">Enabled</string>
-    <string name="control_disabled">Disabled</string>
-    <string name="control_unavailable">Unavailable</string>
-    <string name="control_applying">Applying…</string>
-    <string name="preferences_preserved">App preferences are retained.</string>
-    <string name="excluded_count">%1$d excluded</string>
+    <string name="apps_state_unknown">The current exclusion list could not be read.</string>
+    <string name="apps_privilege_hint">Changes are disabled until root or Shizuku is available.</string>
     <string name="filter_all">All apps</string>
     <string name="filter_excluded">Excluded apps</string>
     <string name="filters">Filters</string>
     <string name="filters_active">Filters active</string>
+
+    <string name="retry">Retry</string>
+    <string name="unknown">Unknown</string>
+
+    <string name="show_details">Show details</string>
+    <string name="hide_details">Hide details</string>
+    <string name="copy_details">Copy details</string>
+    <string name="details_copied">Details copied</string>
+    <string name="close">Close</string>
+    <string name="show_technical">Technical information</string>
+    <string name="hide_technical">Hide technical information</string>
+    <string name="compat_unverified_warning">ROM compatibility could not be verified.</string>
+    <string name="about_title">About</string>
+    <string name="about_developer">Developer</string>
+    <string name="about_source">Source code</string>
+    <string name="about_issue">Report an issue</string>
+    <string name="about_version">Version</string>
+
+    <string name="error_root_unavailable">Root access could not be obtained</string>
+    <string name="error_root_unavailable_desc">Grant access in your root manager and retry. If it is still not detected, restart DarkExcept.</string>
+    <string name="error_shizuku_not_running">Shizuku is not running</string>
+    <string name="error_shizuku_not_running_desc">Install Shizuku if needed, start it, then try again.</string>
+    <string name="error_shizuku_permission">Shizuku permission is not granted</string>
+    <string name="error_shizuku_permission_desc">Grant Shizuku permission to DarkExcept, then try again.</string>
+    <string name="error_shizuku_connection">The Shizuku service could not be connected</string>
+    <string name="error_shizuku_connection_desc">Start Shizuku again or retry. DarkExcept does not fall back to root.</string>
+    <string name="error_rom_unverified">ROM compatibility could not be verified</string>
+    <string name="error_rom_unverified_desc">The expanded dark theme settings were not found on this ROM, so writes are blocked.</string>
+    <string name="error_read_failed">System settings could not be read</string>
+    <string name="error_read_failed_desc">Check the selected privilege method and try again.</string>
+    <string name="error_write_failed">The change was not confirmed</string>
+    <string name="error_write_failed_desc">The control was restored to the value read from the system.</string>
+    <string name="error_invalid_package">Invalid app package</string>
+    <string name="error_invalid_package_desc">No command was run.</string>
+    <string name="error_apps_failed">Could not load installed apps</string>
+    <string name="error_apps_failed_desc">Try again later.</string>
 </resources>

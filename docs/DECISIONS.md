@@ -4,7 +4,8 @@ Each record describes the context, decision, and consequences.
 
 ## 0001 - Root access via `su -c`
 
-Writing these settings requires privileged permissions or root. Shizuku is out of scope.
+Writing these settings requires privileged permissions or root. Root remains the primary
+backend; Shizuku is evaluated separately in an isolated test build (decision 0018).
 Use `ProcessBuilder("su", "-c", command)` rather than an additional library. Drain
 output on a separate thread and enforce a 30-second timeout. This depends on the root
 manager's behavior; writes are blocked without root.
@@ -158,6 +159,81 @@ Scale the launcher and README crescent to 80% around the existing viewport cente
 The normal, round, and monochrome launcher layers share the same scaled vector.
 Use a separate unscaled vector for the in-app header; retain the existing logo
 shape, colors, and header size.
+
+## 0018 - Shizuku test build (Stage 03A)
+
+Evaluate Shizuku without touching the stable app. The debug build is an isolated test app:
+`applicationIdSuffix = ".test"` (`com.sefameert.darkexcept.test`), `versionNameSuffix = "-test"`,
+label "DarkExcept Test", and a debug-only manifest that disables `MainActivity` and launches
+`ShizukuTestActivity`. The release application ID, signing, and interface remain unchanged.
+The debug APK can be installed next to the stable release.
+
+Use `dev.rikka.shizuku:api` and `:provider` 13.1.5 with a Shizuku **UserService**. The AIDL
+surface is intentionally narrow: `getUid`, `getSetting`, and `putSetting`, limited to the
+three force-invert keys. Values are validated and passed as separate argv entries to
+`/system/bin/settings`; no shell command string is built and no generic command execution is
+exposed. `ShizukuSettingsRunner` adapts the service to the existing `CommandRunner`, so
+`ForceInvertRepository` read/write/verify logic is unchanged.
+
+Backend selection is manual and authoritative. Selecting Shizuku never falls back to root.
+Writes require a live binder, granted Shizuku permission, and a connected UserService. The
+test screen writes only on explicit button presses, preserves existing exclusions, and shows
+the server UID and UserService UID. Shell UID 2000 (Shizuku started through ADB) is the
+target; a root-backed Shizuku instance (UID 0) is flagged and is not sufficient verification.
+
+Device verification is pending. The feature is not complete until shell UID 2000, permission
+handling, connection loss, and read-back writes are verified on a device. Android 16
+UserService startup has had version-specific Shizuku bugs, so the Shizuku build on the test
+device must be recorded.
+
+After verification, the permanent Settings screen will offer Auto/Root/Shizuku selection,
+connection and permission management, developer/GitHub/issue links, and the app version,
+reached from a top-right Settings button on the main screen.
+
+## 0019 - Permanent privilege integration and three-screen UI (1.1.0-dev)
+
+Move the device-verified Shizuku prototype into the main app. Both root and Shizuku are
+supported backends. The selected backend is persisted in SharedPreferences and is
+authoritative: the app never switches methods automatically. Shizuku keeps the bounded
+auto-connect loop, permission flow, foreground re-check, service-loss handling, timeout,
+and duplicate-connection guards from the prototype.
+
+Root probing is a single explicit check with a retry action. A failed probe is reported as
+"could not be obtained", never as proof that the device is unrooted. The guidance mentions
+granting access in the root manager and restarting the app, because privacy features such as
+KernelSU Next may hide root from unauthorized apps.
+
+Compatibility is derived from the active backend: Android 16, a ready privilege backend,
+and at least one observed force-invert setting key. Unreadable state is represented as
+unknown (`null`) rather than a disabled switch or zero count.
+
+Errors use three layers: persistent privilege/connection issues in the privilege card,
+transient failures in a snackbar, and detailed or actionable failures in a shared dialog
+whose technical details are collapsed by default and can be copied. Technical details are
+limited to sanitized status text.
+
+The UI has Home, Apps, and Settings screens. The existing app list, card backgrounds, icons,
+switches, search, and filters are preserved; only the surrounding screen structure changed.
+Settings contains developer, website, GitHub, issue, and version information and does not
+repeat the privilege selection.
+
+Versioning for the development line: keep `versionName` at 1.1.0-dev and increment
+`versionCode` for each build. Build 9 is the current build. The application ID and signing
+key are unchanged, so the APK can update an existing 1.0.0 installation.
+
+## 0020 - Interface consolidation (Build 9)
+
+The light theme showed the platform window background through the home screen because the
+activity theme was dark-only and Home lacked a surface. Use a day/night activity theme
+(`values`/`values-night`) and a full-screen Compose `Surface` with `colorScheme.background`
+and `onBackground`. Keep Monet dynamic colors; add no fixed or AMOLED palette.
+
+Consolidate the Home screen into four cards with one shared card layout. Redesign the
+privilege selector as an equal-width, borderless Root/Shizuku control. Put UIDs and ROM
+compatibility in a collapsed technical section, but warn about ROM incompatibility outside
+it. Remove the separate Settings screen and the top-right gear; move developer, source,
+issue, and version information into an About card. Remove the personal website link. Lock
+the activity to portrait orientation.
 
 ## Open questions
 

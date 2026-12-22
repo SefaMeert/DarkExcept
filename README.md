@@ -5,9 +5,7 @@
 <p align="center">Manage Android 16's expanded dark theme, one app at a time.</p>
 <p align="center"><a href="https://github.com/SefaMeert/DarkExcept/releases/latest"><img src="https://img.shields.io/badge/Download-Latest_Release-238636?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="Download latest release"></a></p>
 
-DarkExcept is a lightweight, open-source Android utility that lets you exclude individual apps from the system's expanded dark theme without disabling it for everything else.
-
-> **Coming soon:** Shizuku support is planned to enable rootless access on compatible devices.
+DarkExcept is a lightweight, open-source Android utility that lets you exclude individual apps from the system's expanded dark theme without disabling it for everything else. It works with root or Shizuku.
 
 ## Screenshots
 
@@ -21,22 +19,25 @@ DarkExcept is a lightweight, open-source Android utility that lets you exclude i
 - Enable or disable expanded dark theme globally.
 - Exclude individual apps from expanded dark theme.
 - Search and filter installed apps.
-- Check root access and ROM compatibility.
+- Choose between Root and Shizuku privilege methods, with automatic Shizuku connection.
+- Check privilege access and ROM compatibility.
+- Home and Apps screens.
 - Material 3 interface with Monet dynamic colors and automatic light and dark themes.
 - English and Turkish language support.
 
 ## Requirements
 
 - Android 16
-- Root access
+- Root access, or Shizuku running on the device
 - A ROM that supports expanded dark theme
 
 ## Installation and usage
 
-1. Download `DarkExcept-1.0.0.apk` from the [latest release](https://github.com/SefaMeert/DarkExcept/releases/latest).
-2. Install the APK, open DarkExcept and grant root access.
-3. Check ROM compatibility and enable expanded dark theme.
-4. Turn off an app's switch to exclude it. Turn it back on to remove the exclusion.
+1. Download the latest release from the [Releases page](https://github.com/SefaMeert/DarkExcept/releases/latest).
+2. Install the APK and open DarkExcept.
+3. Select Root or Shizuku as the privilege method. For Shizuku, start Shizuku and grant DarkExcept permission when asked.
+4. Check ROM compatibility and enable expanded dark theme.
+5. Turn off an app's switch to exclude it. Turn it back on to remove the exclusion.
 
 An enabled app switch means the app is not excluded; it does not guarantee that Android will force a dark appearance on it.
 
@@ -46,7 +47,7 @@ Expanded dark theme requires the system dark theme to be active. Compatibility d
 
 ## Privacy
 
-DarkExcept does not require internet access or background services. Root access is used to read and modify the relevant Android system settings.
+DarkExcept does not require internet access or background services. Root or Shizuku is used to read and modify the relevant Android system settings.
 
 ## License
 

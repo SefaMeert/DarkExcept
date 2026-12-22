@@ -14,7 +14,9 @@ Project-specific instructions for agents working on DarkExcept. User instruction
 
 - Do not add internet permission, ads, analytics, or background services.
 - Manage only Android's native mechanism; do not implement a separate dark mode engine.
-- Do not use LSPosed, code injection, or system-file modifications. Shizuku is out of scope.
+- Do not use LSPosed, code injection, or system-file modifications. Root and Shizuku are
+  supported privilege backends; selection is manual and persisted, and one must never fall
+  back to the other automatically.
 - Never write to `accessibility_force_invert_color_override_packages_to_enable`.
 - Always read the exclusion list first, change only the target package, and preserve all other entries.
 - Validate package names using `PackageNames.isValid` before passing them to the shell; use POSIX single-quote escaping.
@@ -31,6 +33,8 @@ Project-specific instructions for agents working on DarkExcept. User instruction
 - Keep README focused on the app, its features, requirements, usage, and downloads.
   Put technical development details in `docs/`; never include private machine paths or secrets.
 - Do not publish releases or upload APKs without the owner's approval.
+- Every build accepted on a device must be secured with a local Git commit before the
+  next development phase begins. Commit, push, and publishing are independent operations.
 
 ## Verification
 

@@ -1,5 +1,38 @@
 # Changelog
 
+## 1.1.0-dev (versionCode 9) - 2026-12-22
+
+Interface and theme consistency update.
+
+- Fixed the light-theme black background and invisible title text by using a day/night
+  activity theme and a full-screen Compose surface with semantic Monet colors.
+- Consolidated Home into four cards: Privilege method, Expanded dark theme, Apps, and About.
+- Redesigned the privilege card with an equal-width Root/Shizuku selector, status icon,
+  contextual actions, and collapsed technical details.
+- Removed the separate Settings screen and top-right gear; added an About card and removed
+  the personal website link.
+- Kept the Apps screen cards, switches, search, and filters unchanged.
+- Restricted the app to portrait orientation.
+- Bumped versionCode to 9. The stable 1.0.0 APK is unchanged.
+
+## 1.1.0-dev (versionCode 8) - 2026-12-22
+
+Permanent privilege integration and interface refresh.
+
+- Integrated the verified Shizuku UserService backend alongside root. Privilege method
+  selection is manual and persisted; there is no automatic fallback between methods.
+- Kept automatic Shizuku connection, permission handling, foreground refresh, service-loss
+  recovery, timeout, and bounded retries. Permission is requested only by user action.
+- Root probing now distinguishes "could not be obtained" from a rooted state and offers
+  guidance for root managers such as KernelSU Next, plus retry.
+- Split the interface into Home, Apps, and Settings screens. The app list, cards, icons,
+  switches, search, and filters were preserved.
+- Added shared error handling: persistent issues in the privilege card, transient errors in
+  snackbars, and detailed errors in an expandable, copyable dialog.
+- Unreadable system state is shown as unknown instead of an off switch or zero.
+- Removed the prototype test application ID, test screen, and prototype-only configuration.
+- Bumped to versionName 1.1.0-dev and versionCode 8. The stable 1.0.0 APK is unchanged.
+
 ## 1.0.0 (versionCode 5) - 2026-12-22
 
 First stable release. No functional or interface changes from Build 4.

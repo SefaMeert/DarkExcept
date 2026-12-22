@@ -13,7 +13,7 @@ class CompatibilityTest {
             Compatibility.evaluate(
                 CompatibilityFacts(
                     sdkInt = 35,
-                    rootGranted = true,
+                    privilegeGranted = true,
                     observedSettingKeys = setOf(SettingsKeys.FORCE_INVERT_ENABLED_SECURE),
                 ),
             ),
@@ -27,7 +27,7 @@ class CompatibilityTest {
             Compatibility.evaluate(
                 CompatibilityFacts(
                     sdkInt = 36,
-                    rootGranted = false,
+                    privilegeGranted = false,
                     observedSettingKeys = emptySet(),
                 ),
             ),
@@ -41,7 +41,7 @@ class CompatibilityTest {
             Compatibility.evaluate(
                 CompatibilityFacts(
                     sdkInt = 36,
-                    rootGranted = true,
+                    privilegeGranted = true,
                     observedSettingKeys = emptySet(),
                 ),
             ),
@@ -55,7 +55,7 @@ class CompatibilityTest {
             Compatibility.evaluate(
                 CompatibilityFacts(
                     sdkInt = 36,
-                    rootGranted = true,
+                    privilegeGranted = true,
                     observedSettingKeys = setOf(SettingsKeys.OVERRIDE_DISABLE_SYSTEM),
                 ),
             ),

@@ -1,10 +1,14 @@
 package com.sefameert.darkexcept
 
 import android.app.Application
+import android.content.ComponentName
 import android.content.ContentResolver
+import android.content.ServiceConnection
+import android.content.pm.PackageManager
 import android.database.ContentObserver
 import android.net.Uri
 import android.os.Handler
+import android.os.IBinder
 import android.os.Looper
 import android.provider.Settings
 import androidx.lifecycle.AndroidViewModel
@@ -12,63 +16,101 @@ import androidx.lifecycle.viewModelScope
 import com.sefameert.darkexcept.data.AppEntry
 import com.sefameert.darkexcept.data.ForceInvertRepository
 import com.sefameert.darkexcept.data.InstalledAppsRepository
+import com.sefameert.darkexcept.data.PrivilegePreferences
 import com.sefameert.darkexcept.data.RootCommandRunner
 import com.sefameert.darkexcept.data.SettingsKeys
-import com.sefameert.darkexcept.data.SystemState
 import com.sefameert.darkexcept.logic.Compatibility
 import com.sefameert.darkexcept.logic.CompatibilityFacts
 import com.sefameert.darkexcept.logic.CompatibilityStatus
 import com.sefameert.darkexcept.logic.PackageNames
+import com.sefameert.darkexcept.privilege.AidlSettingsService
+import com.sefameert.darkexcept.privilege.AutoConnectPolicy
+import com.sefameert.darkexcept.privilege.IShizukuSettingsService
+import com.sefameert.darkexcept.privilege.PrivilegeBackend
+import com.sefameert.darkexcept.privilege.PrivilegePolicy
+import com.sefameert.darkexcept.privilege.SettingsService
+import com.sefameert.darkexcept.privilege.ShizukuReadiness
+import com.sefameert.darkexcept.privilege.ShizukuSettingsRunner
+import com.sefameert.darkexcept.privilege.ShizukuSettingsService
+import com.sefameert.darkexcept.privilege.ShizukuStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import rikka.shizuku.Shizuku
 
-enum class RootStatus { CHECKING, GRANTED, DENIED }
-
-enum class UiError {
-    ROOT_REQUIRED,
-    NOT_COMPATIBLE,
-    READ_FAILED,
-    WRITE_FAILED,
-    INVALID_PACKAGE,
-    APPS_FAILED,
+enum class RootStatus {
+    CHECKING,
+    GRANTED,
+    UNAVAILABLE,
 }
 
 data class UiState(
+    val backend: PrivilegeBackend = PrivilegeBackend.ROOT,
+    val rootChecking: Boolean = false,
     val rootStatus: RootStatus = RootStatus.CHECKING,
+    val rootDetail: String? = null,
+    val binderAvailable: Boolean = false,
+    val permissionGranted: Boolean = false,
+    val serviceConnected: Boolean = false,
+    val connecting: Boolean = false,
+    val autoConnectAttempts: Int = 0,
+    val shizukuStatus: ShizukuStatus = ShizukuStatus.NOT_RUNNING,
+    val shizukuServerUid: Int? = null,
+    val userServiceUid: Int? = null,
     val compatibility: CompatibilityStatus = CompatibilityStatus.CHECKING,
-    val forceInvertEnabled: Boolean = false,
-    val excludedPackages: Set<String> = emptySet(),
+    val forceInvertEnabled: Boolean? = null,
+    val excludedPackages: Set<String>? = null,
     val apps: List<AppEntry> = emptyList(),
     val appsLoading: Boolean = true,
     val mainToggleBusy: Boolean = false,
     val pendingPackages: Set<String> = emptySet(),
-    val error: UiError? = null,
+    val refreshing: Boolean = false,
+    val modalError: AppError? = null,
 ) {
+    val privilegeReady: Boolean
+        get() = when (backend) {
+            PrivilegeBackend.ROOT -> rootStatus == RootStatus.GRANTED
+            PrivilegeBackend.SHIZUKU ->
+                binderAvailable && permissionGranted && serviceConnected
+        }
+
     val canWrite: Boolean
-        get() = rootStatus == RootStatus.GRANTED && compatibility == CompatibilityStatus.SUPPORTED
+        get() = privilegeReady && compatibility == CompatibilityStatus.SUPPORTED
 }
 
 class DarkExceptViewModel @JvmOverloads constructor(
     application: Application,
-    private val repository: ForceInvertRepository = ForceInvertRepository(RootCommandRunner()),
+    private val rootRepository: ForceInvertRepository = ForceInvertRepository(RootCommandRunner()),
     private val appsRepository: InstalledAppsRepository = InstalledAppsRepository(application),
+    private val preferences: PrivilegePreferences = PrivilegePreferences(application),
 ) : AndroidViewModel(application) {
 
+    private val appPackageName = application.packageName
     private val contentResolver: ContentResolver = application.contentResolver
-    private val _uiState = MutableStateFlow(UiState())
+    private val _uiState = MutableStateFlow(UiState(backend = preferences.loadBackend()))
     val uiState: StateFlow<UiState> = _uiState.asStateFlow()
+
+    private val _snackbar = MutableSharedFlow<AppError>(extraBufferCapacity = 8)
+    val snackbar: SharedFlow<AppError> = _snackbar.asSharedFlow()
 
     private val refreshMutex = Mutex()
     private var debounceJob: Job? = null
+    private var autoConnectJob: Job? = null
+    private var shizukuService: SettingsService? = null
+    private var shizukuRunner: ShizukuSettingsRunner? = null
 
     private val settingsObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
         override fun onChange(selfChange: Boolean, uri: Uri?) {
@@ -76,45 +118,294 @@ class DarkExceptViewModel @JvmOverloads constructor(
         }
     }
 
-    init {
-        registerObservers()
-        loadApps()
-        refreshSystem()
+    private val binderReceivedListener = Shizuku.OnBinderReceivedListener {
+        _uiState.update { it.copy(autoConnectAttempts = 0) }
+        updateShizukuStatus()
+        maybeAutoConnect()
     }
 
-    fun refreshSystem() {
+    private val binderDeadListener = Shizuku.OnBinderDeadListener {
+        onShizukuBinderLost()
+    }
+
+    private val permissionListener =
+        Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
+            if (requestCode == PERMISSION_REQUEST_CODE) {
+                val granted = grantResult == PackageManager.PERMISSION_GRANTED
+                _uiState.update {
+                    it.copy(
+                        permissionGranted = granted,
+                        autoConnectAttempts = if (granted) 0 else it.autoConnectAttempts,
+                    )
+                }
+                updateShizukuStatus()
+                if (granted) {
+                    maybeAutoConnect()
+                } else {
+                    _snackbar.tryEmit(AppError(AppErrorKind.SHIZUKU_PERMISSION_DENIED))
+                }
+            }
+        }
+
+    private val userServiceConnection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
+            if (_uiState.value.backend != PrivilegeBackend.SHIZUKU) {
+                runCatching { Shizuku.unbindUserService(userServiceArgs, this, true) }
+                return
+            }
+            if (_uiState.value.serviceConnected) return
+
+            if (binder == null || !binder.pingBinder()) {
+                _uiState.update {
+                    it.copy(
+                        connecting = false,
+                        serviceConnected = false,
+                        shizukuStatus = ShizukuStatus.ERROR,
+                    )
+                }
+                showModal(AppError(AppErrorKind.SHIZUKU_CONNECTION_FAILED, "Invalid binder"))
+                return
+            }
+
+            val service = AidlSettingsService(IShizukuSettingsService.Stub.asInterface(binder))
+            val uid = runCatching { service.getUid() }.getOrNull()
+            shizukuService = service
+            shizukuRunner = ShizukuSettingsRunner(service)
+            _uiState.update {
+                it.copy(
+                    connecting = false,
+                    serviceConnected = true,
+                    userServiceUid = uid,
+                    shizukuStatus = ShizukuStatus.CONNECTED,
+                )
+            }
+            refreshSystemState()
+        }
+
+        override fun onServiceDisconnected(name: ComponentName?) {
+            shizukuService = null
+            shizukuRunner = null
+            _uiState.update {
+                it.copy(
+                    connecting = false,
+                    serviceConnected = false,
+                    userServiceUid = null,
+                    shizukuStatus = if (it.binderAvailable) {
+                        ShizukuStatus.READY
+                    } else {
+                        ShizukuStatus.NOT_RUNNING
+                    },
+                    compatibility = CompatibilityStatus.UNVERIFIED,
+                    forceInvertEnabled = null,
+                    excludedPackages = null,
+                )
+            }
+            updateShizukuStatus()
+            maybeAutoConnect()
+        }
+    }
+
+    private val userServiceArgs: Shizuku.UserServiceArgs by lazy {
+        Shizuku.UserServiceArgs(
+            ComponentName(appPackageName, ShizukuSettingsService::class.java.name),
+        )
+            .daemon(false)
+            .processNameSuffix("service")
+            .debuggable(BuildConfig.DEBUG)
+            .version(BuildConfig.VERSION_CODE)
+            .tag("darkexcept-settings")
+    }
+
+    init {
+        registerObservers()
+        Shizuku.addBinderReceivedListenerSticky(binderReceivedListener)
+        Shizuku.addBinderDeadListener(binderDeadListener)
+        Shizuku.addRequestPermissionResultListener(permissionListener)
+        loadApps()
+        when (_uiState.value.backend) {
+            PrivilegeBackend.ROOT -> checkRoot()
+            PrivilegeBackend.SHIZUKU -> {
+                updateShizukuStatus()
+                maybeAutoConnect()
+            }
+        }
+        refreshSystemState()
+    }
+
+    fun selectBackend(backend: PrivilegeBackend) {
+        if (backend == _uiState.value.backend) return
+        preferences.saveBackend(backend)
+
+        if (backend != PrivilegeBackend.SHIZUKU) {
+            stopShizukuConnection()
+        }
+
+        _uiState.update {
+            it.copy(
+                backend = backend,
+                compatibility = CompatibilityStatus.UNVERIFIED,
+                forceInvertEnabled = null,
+                excludedPackages = null,
+                autoConnectAttempts = if (backend == PrivilegeBackend.SHIZUKU) {
+                    0
+                } else {
+                    it.autoConnectAttempts
+                },
+            )
+        }
+
+        when (backend) {
+            PrivilegeBackend.ROOT -> checkRoot()
+            PrivilegeBackend.SHIZUKU -> {
+                updateShizukuStatus()
+                maybeAutoConnect()
+            }
+        }
+    }
+
+    fun checkRoot() {
+        if (_uiState.value.rootChecking) return
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    rootChecking = true,
+                    rootStatus = RootStatus.CHECKING,
+                    rootDetail = null,
+                )
+            }
+            val probe = withContext(Dispatchers.IO) { rootRepository.probeRoot() }
+            _uiState.update {
+                it.copy(
+                    rootChecking = false,
+                    rootStatus = if (probe.available) RootStatus.GRANTED else RootStatus.UNAVAILABLE,
+                    rootDetail = probe.detail,
+                    compatibility = if (probe.available) {
+                        it.compatibility
+                    } else {
+                        CompatibilityStatus.UNVERIFIED
+                    },
+                    forceInvertEnabled = if (probe.available) it.forceInvertEnabled else null,
+                    excludedPackages = if (probe.available) it.excludedPackages else null,
+                )
+            }
+            if (probe.available && _uiState.value.backend == PrivilegeBackend.ROOT) {
+                refreshSystemState()
+            }
+        }
+    }
+
+    fun retryPrivilege() {
+        when (_uiState.value.backend) {
+            PrivilegeBackend.ROOT -> checkRoot()
+            PrivilegeBackend.SHIZUKU -> {
+                _uiState.update { it.copy(autoConnectAttempts = 0) }
+                updateShizukuStatus()
+                maybeAutoConnect()
+            }
+        }
+    }
+
+    fun requestShizukuPermission() {
+        val state = _uiState.value
+        if (!state.binderAvailable) {
+            _snackbar.tryEmit(AppError(AppErrorKind.SHIZUKU_NOT_RUNNING))
+            return
+        }
+        if (runCatching { Shizuku.isPreV11() }.getOrDefault(false)) {
+            showModal(AppError(AppErrorKind.SHIZUKU_CONNECTION_FAILED, "Shizuku pre-v11"))
+            return
+        }
+        runCatching { Shizuku.requestPermission(PERMISSION_REQUEST_CODE) }
+            .onFailure {
+                showModal(AppError(AppErrorKind.SHIZUKU_CONNECTION_FAILED, it.message))
+            }
+    }
+
+    /**
+     * Called when the activity returns to the foreground. Re-checks Shizuku once; it does
+     * not poll. A permission granted outside the app resets the bounded attempt counter and
+     * may trigger auto-connect.
+     */
+    fun onForeground() {
+        val binder = runCatching { Shizuku.pingBinder() }.getOrDefault(false)
+        if (!binder) {
+            autoConnectJob?.cancel()
+            autoConnectJob = null
+            shizukuService = null
+            shizukuRunner = null
+            _uiState.update {
+                it.copy(
+                    serviceConnected = false,
+                    connecting = false,
+                    userServiceUid = null,
+                    compatibility = CompatibilityStatus.UNVERIFIED,
+                    forceInvertEnabled = null,
+                    excludedPackages = null,
+                )
+            }
+            updateShizukuStatus()
+        } else {
+            val previousPermission = _uiState.value.permissionGranted
+            val granted = runCatching {
+                Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+            }.getOrDefault(false)
+            if (AutoConnectPolicy.shouldResetAttempts(previousPermission, granted)) {
+                _uiState.update { it.copy(autoConnectAttempts = 0) }
+            }
+            updateShizukuStatus()
+            if (granted) {
+                maybeAutoConnect()
+            }
+        }
+
+        if (_uiState.value.backend == PrivilegeBackend.ROOT &&
+            _uiState.value.rootStatus == RootStatus.GRANTED
+        ) {
+            refreshSystemState()
+        }
+    }
+
+    fun refreshSystemState() {
+        val repository = activeRepository()
+        if (repository == null) {
+            _uiState.update {
+                it.copy(
+                    compatibility = CompatibilityStatus.UNVERIFIED,
+                    forceInvertEnabled = null,
+                    excludedPackages = null,
+                )
+            }
+            return
+        }
+
         viewModelScope.launch {
             refreshMutex.withLock {
-                val snapshot = withContext(Dispatchers.IO) {
-                    val root = repository.isRootAvailable()
-                    if (!root) {
-                        Snapshot(false, emptySet(), null)
-                    } else {
-                        Snapshot(true, repository.observedSettingKeys(), repository.readState())
-                    }
+                _uiState.update { it.copy(refreshing = true) }
+                val observedKeys = withContext(Dispatchers.IO) {
+                    repository.observedSettingKeys()
                 }
-
+                val systemState = withContext(Dispatchers.IO) { repository.readState() }
                 val compatibility = Compatibility.evaluate(
                     CompatibilityFacts(
                         sdkInt = android.os.Build.VERSION.SDK_INT,
-                        rootGranted = snapshot.root,
-                        observedSettingKeys = snapshot.observedKeys,
+                        privilegeGranted = true,
+                        observedSettingKeys = observedKeys,
                     ),
                 )
-
-                _uiState.update { state ->
-                    state.copy(
-                        rootStatus = if (snapshot.root) RootStatus.GRANTED else RootStatus.DENIED,
+                _uiState.update {
+                    it.copy(
+                        refreshing = false,
                         compatibility = compatibility,
-                        forceInvertEnabled = snapshot.state?.forceInvertEnabled
-                            ?: state.forceInvertEnabled,
-                        excludedPackages = snapshot.state?.excludedPackages?.toSet()
-                            ?: state.excludedPackages,
-                        error = if (snapshot.root && snapshot.state == null) {
-                            UiError.READ_FAILED
-                        } else {
-                            state.error
-                        },
+                        forceInvertEnabled = systemState?.forceInvertEnabled,
+                        excludedPackages = systemState?.excludedPackages?.toSet(),
+                    )
+                }
+                if (systemState == null) {
+                    showModal(
+                        AppError(
+                            AppErrorKind.SETTINGS_READ_FAILED,
+                            "The selected backend could not read the force-invert settings.",
+                        ),
                     )
                 }
             }
@@ -123,14 +414,19 @@ class DarkExceptViewModel @JvmOverloads constructor(
 
     fun setForceInvertEnabled(enabled: Boolean) {
         val state = _uiState.value
+        val repository = activeRepository()
+        if (repository == null) {
+            _snackbar.tryEmit(privilegeError(state))
+            return
+        }
         if (!state.canWrite) {
-            _uiState.update { it.copy(error = blockedError(state)) }
+            _snackbar.tryEmit(AppError(AppErrorKind.ROM_UNVERIFIED))
             return
         }
         if (state.mainToggleBusy) return
 
         viewModelScope.launch {
-            _uiState.update { it.copy(mainToggleBusy = true, error = null) }
+            _uiState.update { it.copy(mainToggleBusy = true) }
             val result = refreshMutex.withLock {
                 withContext(Dispatchers.IO) {
                     repository.setForceInvertEnabled(enabled)
@@ -139,8 +435,15 @@ class DarkExceptViewModel @JvmOverloads constructor(
             _uiState.update {
                 it.copy(
                     mainToggleBusy = false,
-                    forceInvertEnabled = result.actual ?: it.forceInvertEnabled,
-                    error = if (result.success) null else UiError.WRITE_FAILED,
+                    forceInvertEnabled = result.actual,
+                )
+            }
+            if (!result.success) {
+                showModal(
+                    AppError(
+                        AppErrorKind.SETTINGS_WRITE_FAILED,
+                        "Requested expanded dark theme = $enabled, actual = ${result.actual}.",
+                    ),
                 )
             }
         }
@@ -148,19 +451,25 @@ class DarkExceptViewModel @JvmOverloads constructor(
 
     fun setPackageExcluded(packageName: String, excluded: Boolean) {
         val state = _uiState.value
-        if (!state.canWrite) {
-            _uiState.update { it.copy(error = blockedError(state)) }
+        if (!PackageNames.isValid(packageName)) {
+            _snackbar.tryEmit(AppError(AppErrorKind.INVALID_PACKAGE))
             return
         }
         if (packageName in state.pendingPackages) return
-        if (!PackageNames.isValid(packageName)) {
-            _uiState.update { it.copy(error = UiError.INVALID_PACKAGE) }
+
+        val repository = activeRepository()
+        if (repository == null) {
+            _snackbar.tryEmit(privilegeError(state))
+            return
+        }
+        if (!state.canWrite) {
+            _snackbar.tryEmit(AppError(AppErrorKind.ROM_UNVERIFIED))
             return
         }
 
         viewModelScope.launch {
             _uiState.update {
-                it.copy(pendingPackages = it.pendingPackages + packageName, error = null)
+                it.copy(pendingPackages = it.pendingPackages + packageName)
             }
             val result = refreshMutex.withLock {
                 withContext(Dispatchers.IO) {
@@ -170,15 +479,211 @@ class DarkExceptViewModel @JvmOverloads constructor(
             _uiState.update {
                 it.copy(
                     pendingPackages = it.pendingPackages - packageName,
-                    excludedPackages = result.actualList?.toSet() ?: it.excludedPackages,
-                    error = if (result.success) null else UiError.WRITE_FAILED,
+                    excludedPackages = result.actualList?.toSet(),
+                )
+            }
+            if (!result.success) {
+                showModal(
+                    AppError(
+                        AppErrorKind.SETTINGS_WRITE_FAILED,
+                        "Package $packageName: requested excluded = $excluded, " +
+                            "actual = ${result.actualExcluded}.",
+                    ),
                 )
             }
         }
     }
 
-    private fun blockedError(state: UiState): UiError =
-        if (state.rootStatus != RootStatus.GRANTED) UiError.ROOT_REQUIRED else UiError.NOT_COMPATIBLE
+    fun dismissModal() {
+        _uiState.update { it.copy(modalError = null) }
+    }
+
+    private fun activeRepository(): ForceInvertRepository? {
+        val state = _uiState.value
+        return when (state.backend) {
+            PrivilegeBackend.ROOT ->
+                if (state.rootStatus == RootStatus.GRANTED) rootRepository else null
+
+            PrivilegeBackend.SHIZUKU -> shizukuRunner?.let { ForceInvertRepository(it) }
+        }
+    }
+
+    private fun privilegeError(state: UiState): AppError = when (state.backend) {
+        PrivilegeBackend.ROOT -> AppError(AppErrorKind.ROOT_UNAVAILABLE, state.rootDetail)
+        PrivilegeBackend.SHIZUKU -> AppError(
+            AppErrorKind.SHIZUKU_CONNECTION_FAILED,
+            "Shizuku status: ${state.shizukuStatus}",
+        )
+    }
+
+    private fun showModal(error: AppError) {
+        _uiState.update { it.copy(modalError = error) }
+    }
+
+    private fun updateShizukuStatus() {
+        val binder = runCatching { Shizuku.pingBinder() }.getOrDefault(false)
+        val preV11 = if (binder) {
+            runCatching { Shizuku.isPreV11() }.getOrDefault(false)
+        } else {
+            false
+        }
+        val granted = if (binder && !preV11) {
+            runCatching {
+                Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+            }.getOrDefault(false)
+        } else {
+            false
+        }
+        val rationale = if (binder && !preV11 && !granted) {
+            runCatching { Shizuku.shouldShowRequestPermissionRationale() }.getOrDefault(false)
+        } else {
+            false
+        }
+        val serverUid = if (binder) {
+            runCatching { Shizuku.getUid() }.getOrNull()
+        } else {
+            null
+        }
+
+        _uiState.update {
+            it.copy(
+                binderAvailable = binder,
+                permissionGranted = granted,
+                shizukuServerUid = serverUid,
+                shizukuStatus = PrivilegePolicy.shizukuStatus(
+                    binderAvailable = binder,
+                    preV11 = preV11,
+                    permissionGranted = granted,
+                    showRationale = rationale,
+                    connecting = it.connecting,
+                    connected = it.serviceConnected,
+                ),
+            )
+        }
+    }
+
+    private fun onShizukuBinderLost() {
+        autoConnectJob?.cancel()
+        autoConnectJob = null
+        shizukuService = null
+        shizukuRunner = null
+        _uiState.update {
+            it.copy(
+                binderAvailable = false,
+                permissionGranted = false,
+                serviceConnected = false,
+                connecting = false,
+                shizukuStatus = ShizukuStatus.NOT_RUNNING,
+                shizukuServerUid = null,
+                userServiceUid = null,
+                autoConnectAttempts = 0,
+                compatibility = CompatibilityStatus.UNVERIFIED,
+                forceInvertEnabled = null,
+                excludedPackages = null,
+            )
+        }
+    }
+
+    private fun stopShizukuConnection() {
+        autoConnectJob?.cancel()
+        autoConnectJob = null
+        if (_uiState.value.serviceConnected || _uiState.value.connecting) {
+            runCatching {
+                Shizuku.unbindUserService(userServiceArgs, userServiceConnection, true)
+            }
+        }
+        shizukuService = null
+        shizukuRunner = null
+        _uiState.update {
+            it.copy(connecting = false, serviceConnected = false, userServiceUid = null)
+        }
+    }
+
+    private fun bindUserService() {
+        val state = _uiState.value
+        if (state.backend != PrivilegeBackend.SHIZUKU) return
+        if (!state.binderAvailable || !state.permissionGranted) return
+        if (state.connecting || state.serviceConnected) return
+
+        _uiState.update {
+            it.copy(connecting = true, shizukuStatus = ShizukuStatus.CONNECTING)
+        }
+        runCatching { Shizuku.bindUserService(userServiceArgs, userServiceConnection) }
+            .onFailure {
+                _uiState.update { state ->
+                    state.copy(connecting = false, shizukuStatus = ShizukuStatus.ERROR)
+                }
+                showModal(AppError(AppErrorKind.SHIZUKU_CONNECTION_FAILED, it.message))
+            }
+    }
+
+    /**
+     * Bounded auto-connect loop. It only runs for the Shizuku backend, waits for each bind
+     * result, and stops after [AutoConnectPolicy.MAX_ATTEMPTS] until an external event
+     * resets the counter.
+     */
+    private fun maybeAutoConnect() {
+        if (autoConnectJob?.isActive == true) return
+
+        autoConnectJob = viewModelScope.launch {
+            while (true) {
+                val state = _uiState.value
+                if (!AutoConnectPolicy.shouldAttempt(
+                        backend = state.backend,
+                        binderAvailable = state.binderAvailable,
+                        permissionGranted = state.permissionGranted,
+                        serviceConnected = state.serviceConnected,
+                        connecting = state.connecting,
+                        attempts = state.autoConnectAttempts,
+                    )
+                ) {
+                    if (AutoConnectPolicy.isExhausted(state.autoConnectAttempts) &&
+                        state.backend == PrivilegeBackend.SHIZUKU &&
+                        state.binderAvailable &&
+                        state.permissionGranted &&
+                        !state.serviceConnected
+                    ) {
+                        _uiState.update { it.copy(shizukuStatus = ShizukuStatus.ERROR) }
+                    }
+                    break
+                }
+
+                if (state.autoConnectAttempts > 0) {
+                    delay(AutoConnectPolicy.delayMillis(state.autoConnectAttempts))
+                }
+
+                val current = _uiState.value
+                if (!AutoConnectPolicy.shouldAttempt(
+                        backend = current.backend,
+                        binderAvailable = current.binderAvailable,
+                        permissionGranted = current.permissionGranted,
+                        serviceConnected = current.serviceConnected,
+                        connecting = current.connecting,
+                        attempts = current.autoConnectAttempts,
+                    )
+                ) {
+                    break
+                }
+
+                _uiState.update { it.copy(autoConnectAttempts = it.autoConnectAttempts + 1) }
+                bindUserService()
+
+                val settled = withTimeoutOrNull(CONNECT_TIMEOUT_MS) {
+                    _uiState.first { !it.connecting }
+                }
+                if (settled == null) {
+                    runCatching {
+                        Shizuku.unbindUserService(userServiceArgs, userServiceConnection, true)
+                    }
+                    _uiState.update {
+                        it.copy(connecting = false, shizukuStatus = ShizukuStatus.ERROR)
+                    }
+                }
+
+                if (_uiState.value.serviceConnected) break
+            }
+        }
+    }
 
     private fun loadApps() {
         viewModelScope.launch {
@@ -189,8 +694,10 @@ class DarkExceptViewModel @JvmOverloads constructor(
                 it.copy(
                     apps = apps ?: it.apps,
                     appsLoading = false,
-                    error = if (apps == null) UiError.APPS_FAILED else it.error,
                 )
+            }
+            if (apps == null) {
+                _snackbar.tryEmit(AppError(AppErrorKind.APPS_LOAD_FAILED))
             }
         }
     }
@@ -211,25 +718,32 @@ class DarkExceptViewModel @JvmOverloads constructor(
     }
 
     private fun scheduleSettingsRefresh() {
+        if (activeRepository() == null) return
         debounceJob?.cancel()
         debounceJob = viewModelScope.launch {
             delay(DEBOUNCE_MILLIS)
-            refreshSystem()
+            refreshSystemState()
         }
     }
 
     override fun onCleared() {
+        autoConnectJob?.cancel()
+        debounceJob?.cancel()
+        runCatching { Shizuku.removeBinderReceivedListener(binderReceivedListener) }
+        runCatching { Shizuku.removeBinderDeadListener(binderDeadListener) }
+        runCatching { Shizuku.removeRequestPermissionResultListener(permissionListener) }
+        if (_uiState.value.serviceConnected || _uiState.value.connecting) {
+            runCatching {
+                Shizuku.unbindUserService(userServiceArgs, userServiceConnection, true)
+            }
+        }
         contentResolver.unregisterContentObserver(settingsObserver)
         super.onCleared()
     }
 
-    private data class Snapshot(
-        val root: Boolean,
-        val observedKeys: Set<String>,
-        val state: SystemState?,
-    )
-
     private companion object {
         const val DEBOUNCE_MILLIS = 250L
+        const val PERMISSION_REQUEST_CODE = 1001
+        const val CONNECT_TIMEOUT_MS = 15_000L
     }
 }

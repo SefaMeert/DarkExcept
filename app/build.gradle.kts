@@ -42,8 +42,8 @@ android {
         applicationId = "com.sefameert.darkexcept"
         minSdk = 36
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.0.0"
+        versionCode = 9
+        versionName = "1.1.0-dev"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -75,6 +75,8 @@ android {
 
     buildFeatures {
         compose = true
+        aidl = true
+        buildConfig = true
     }
 
     packaging {
@@ -106,6 +108,10 @@ dependencies {
     implementation("androidx.compose.material:material-icons-core:$composeVersion")
 
     debugImplementation("androidx.compose.ui:ui-tooling:$composeVersion")
+
+    val shizukuVersion = "13.1.5"
+    implementation("dev.rikka.shizuku:api:$shizukuVersion")
+    implementation("dev.rikka.shizuku:provider:$shizukuVersion")
 
     testImplementation("junit:junit:4.13.2")
 }

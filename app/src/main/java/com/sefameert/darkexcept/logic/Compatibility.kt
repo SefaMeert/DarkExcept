@@ -11,7 +11,7 @@ enum class CompatibilityStatus {
 
 data class CompatibilityFacts(
     val sdkInt: Int,
-    val rootGranted: Boolean,
+    val privilegeGranted: Boolean,
     val observedSettingKeys: Set<String>,
 )
 
@@ -29,7 +29,7 @@ object Compatibility {
 
     fun evaluate(facts: CompatibilityFacts): CompatibilityStatus = when {
         facts.sdkInt < REQUIRED_SDK -> CompatibilityStatus.UNSUPPORTED
-        !facts.rootGranted -> CompatibilityStatus.UNVERIFIED
+        !facts.privilegeGranted -> CompatibilityStatus.UNVERIFIED
         facts.observedSettingKeys.isEmpty() -> CompatibilityStatus.UNVERIFIED
         else -> CompatibilityStatus.SUPPORTED
     }

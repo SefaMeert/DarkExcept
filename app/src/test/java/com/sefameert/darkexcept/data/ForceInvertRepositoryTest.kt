@@ -21,6 +21,14 @@ class ForceInvertRepositoryTest {
     }
 
     @Test
+    fun `root probe reports a detail when access is unavailable`() {
+        val probe = ForceInvertRepository(FakeSettingsRunner(root = false)).probeRoot()
+
+        assertFalse(probe.available)
+        assertTrue(!probe.detail.isNullOrBlank())
+    }
+
+    @Test
     fun `enabling writes the value and verifies it`() {
         val fake = FakeSettingsRunner()
         val result = ForceInvertRepository(fake).setForceInvertEnabled(true)

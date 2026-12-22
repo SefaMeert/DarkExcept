@@ -8,3 +8,11 @@
 - [ ] Evaluate Material 3 Expressive components when upgrading dependencies.
 - [ ] Evaluate multi-user settings support.
 - [x] Publish the first APK release after on-device acceptance.
+- [x] Device-verify the Shizuku test build: permission flow, UserService UID 2000,
+      read/write verification, connection loss, and coexistence with the stable app.
+- [x] Integrate Shizuku permanently and add the Home and Apps screens.
+- [ ] Device acceptance of 1.1.0-dev Build 9: light/dark theme, large fonts, privilege
+      card states, and the four Home cards.
+- [ ] Device verification of exclusion persistence and preservation of other entries
+      through the new interface.
+- [ ] Finalize and publish 1.1.0 after owner acceptance.

@@ -1,55 +1,96 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">DarkExcept</string>
+    <string name="back">Geri</string>
 
-    <string name="screen_title">Genişletilmiş koyu tema</string>
+    <string name="privilege_method">Yetki yöntemi</string>
+    <string name="backend_root">Root</string>
+    <string name="backend_shizuku">Shizuku</string>
 
-    <string name="root_access">Root erişimi</string>
     <string name="root_checking">Kontrol ediliyor…</string>
     <string name="root_granted">Verildi</string>
-    <string name="root_denied">Verilmedi</string>
-    <string name="root_required_support">Root erişimi gerekli.</string>
+    <string name="root_unavailable">Alınamadı</string>
+    <string name="root_unavailable_help">Root erişimi sağlanamadı. Root yöneticinizden DarkExcept\'e izin verin ve gerekirse uygulamayı yeniden başlatın.</string>
+
+    <string name="shizuku_server_uid">Shizuku sunucu UID</string>
+    <string name="user_service_uid">UserService UID</string>
+    <string name="request_permission">İzin iste</string>
+    <string name="shizuku_not_running_help">Shizuku çalışmıyor. Gerekirse kurun, başlatın ve yeniden deneyin.</string>
+    <string name="shizuku_permission_help">DarkExcept\'e Shizuku izni verin. İzin yalnızca butona bastığınızda istenir.</string>
+    <string name="shizuku_error_help">Shizuku servisine bağlanılamadı. Shizuku\'yu yeniden başlatın veya tekrar deneyin.</string>
+    <string name="shizuku_ready_help">İzin verildi. Otomatik bağlanılıyor…</string>
+    <string name="shizuku_root_backed_warning">Shizuku root olarak çalışıyor (UID 0). Shell UID 2000 doğrulaması için Shizuku\'yu ADB üzerinden başlatın.</string>
+
+    <string name="status_not_running">Çalışmıyor</string>
+    <string name="status_ready">Hazır</string>
+    <string name="status_permission_required">İzin gerekli</string>
+    <string name="status_permission_denied">İzin verilmedi</string>
+    <string name="status_connecting">Bağlanıyor</string>
+    <string name="status_connected">Bağlandı</string>
+    <string name="status_error">Hata</string>
 
     <string name="rom_compatibility">ROM uyumluluğu</string>
     <string name="compat_checking">Kontrol ediliyor…</string>
     <string name="compat_supported">Uyumlu</string>
     <string name="compat_unverified">Doğrulanamadı</string>
     <string name="compat_unsupported">Desteklenmiyor</string>
-    <string name="compat_sdk_support">Android 16 (SDK 36) veya üzeri gerekir.</string>
-    <string name="compat_unverified_support">Bu ROM\'da doğrulanamadı. Yazma işlemleri kapalı.</string>
+    <string name="compat_unsupported_warning">Bu ROM desteklenmiyor.</string>
 
     <string name="expanded_dark_theme">Genişletilmiş koyu tema</string>
     <string name="expanded_dark_theme_summary">Koyu temayı desteklemeyen uygulamaları koyulaştırır.</string>
     <string name="expanded_requires_dark_theme">Standart koyu tema kapalı olduğu için genişletilmiş mod şu anda etkisiz.</string>
+    <string name="preferences_are_preserved">Genişletilmiş koyu tema kapalıyken istisnalar korunur.</string>
 
     <string name="apps_title">Uygulamalar</string>
-    <string name="apps_description">Hariç tutmak için uygulamanın anahtarını kapatın.</string>
+    <string name="home_apps_description">Uygulamaları ve istisnaları gözden geçirin.</string>
+    <string name="exclusions_unknown">İstisnalar: bilinmiyor</string>
+    <string name="excluded_count">%1$d hariç tutuldu</string>
     <string name="search_apps">Uygulama ara</string>
     <string name="clear_search">Aramayı temizle</string>
     <string name="show_system_apps">Sistem uygulamalarını göster</string>
     <string name="loading_apps">Uygulamalar yükleniyor…</string>
     <string name="no_apps_found">Uygulama bulunamadı.</string>
     <string name="app_excluded">Hariç tutuldu</string>
+    <string name="apps_state_unknown">Mevcut istisna listesi okunamadı.</string>
+    <string name="apps_privilege_hint">Root veya Shizuku kullanılabilir olana kadar değişiklikler kapalı.</string>
+    <string name="filter_all">Tüm uygulamalar</string>
+    <string name="filter_excluded">Hariç tutulan uygulamalar</string>
+    <string name="filters">Filtreler</string>
+    <string name="filters_active">Filtre etkin</string>
 
     <string name="retry">Yeniden dene</string>
+    <string name="unknown">Bilinmiyor</string>
 
-    <string name="error_root_required">Bu değişiklik için root erişimi gerekir.</string>
-    <string name="error_not_compatible">ROM uyumluluğu doğrulanamadı; değişiklik engellendi.</string>
-    <string name="error_read_failed">Mevcut sistem ayarları okunamadı.</string>
-    <string name="error_write_failed">Sistem yeni değeri korumadı; arayüz gerçek duruma geri alındı.</string>
-    <string name="error_invalid_package">Uygulama paket adı geçersiz; komut çalıştırılmadı.</string>
-    <string name="error_apps_failed">Kurulu uygulamalar yüklenemedi.</string>
-    <string name="root_short">Root</string>
-    <string name="rom_short">ROM</string>
-    <string name="status_format">%1$s: %2$s</string>
-    <string name="control_enabled">Etkin</string>
-    <string name="control_disabled">Kapalı</string>
-    <string name="control_unavailable">Kullanılamıyor</string>
-    <string name="control_applying">Uygulanıyor…</string>
-    <string name="preferences_preserved">Uygulama tercihleri korunuyor.</string>
-    <string name="excluded_count">%1$d hariç tutulan</string>
-    <string name="filter_all">Tüm uygulamalar</string>
-    <string name="filter_excluded">Hariç tutulanlar</string>
-    <string name="filters">Filtreler</string>
-    <string name="filters_active">Filtreler etkin</string>
+    <string name="show_details">Ayrıntıları göster</string>
+    <string name="hide_details">Ayrıntıları gizle</string>
+    <string name="copy_details">Ayrıntıları kopyala</string>
+    <string name="details_copied">Ayrıntılar kopyalandı</string>
+    <string name="close">Kapat</string>
+    <string name="show_technical">Teknik bilgiler</string>
+    <string name="hide_technical">Teknik bilgileri gizle</string>
+    <string name="compat_unverified_warning">ROM uyumluluğu doğrulanamadı.</string>
+    <string name="about_title">Hakkında</string>
+    <string name="about_developer">Geliştirici</string>
+    <string name="about_source">Kaynak kodu</string>
+    <string name="about_issue">Sorun bildir</string>
+    <string name="about_version">Sürüm</string>
+
+    <string name="error_root_unavailable">Root erişimi alınamadı</string>
+    <string name="error_root_unavailable_desc">Root yöneticinizden izin verip yeniden deneyin. Hâlâ algılanmıyorsa DarkExcept\'i yeniden başlatın.</string>
+    <string name="error_shizuku_not_running">Shizuku çalışmıyor</string>
+    <string name="error_shizuku_not_running_desc">Gerekirse Shizuku\'yu kurun, başlatın ve tekrar deneyin.</string>
+    <string name="error_shizuku_permission">Shizuku izni verilmedi</string>
+    <string name="error_shizuku_permission_desc">DarkExcept\'e Shizuku izni verip tekrar deneyin.</string>
+    <string name="error_shizuku_connection">Shizuku servisine bağlanılamadı</string>
+    <string name="error_shizuku_connection_desc">Shizuku\'yu yeniden başlatın veya tekrar deneyin. DarkExcept root\'a geçmez.</string>
+    <string name="error_rom_unverified">ROM uyumluluğu doğrulanamadı</string>
+    <string name="error_rom_unverified_desc">Genişletilmiş koyu tema ayarları bu ROM\'da bulunamadı; yazma işlemleri engellendi.</string>
+    <string name="error_read_failed">Sistem ayarları okunamadı</string>
+    <string name="error_read_failed_desc">Seçili yetki yöntemini kontrol edip tekrar deneyin.</string>
+    <string name="error_write_failed">Değişiklik doğrulanamadı</string>
+    <string name="error_write_failed_desc">Kontrol, sistemden okunan değere geri alındı.</string>
+    <string name="error_invalid_package">Uygulama paketi geçersiz</string>
+    <string name="error_invalid_package_desc">Komut çalıştırılmadı.</string>
+    <string name="error_apps_failed">Kurulu uygulamalar yüklenemedi</string>
+    <string name="error_apps_failed_desc">Daha sonra tekrar deneyin.</string>
 </resources>

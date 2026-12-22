@@ -29,6 +29,20 @@ On Linux or macOS:
 
 The debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
 The latest verified development artifact and its checksum are recorded in [LATEST.md](../LATEST.md).
+
+### Isolated Shizuku test build
+
+The debug variant is the isolated Shizuku test app. It uses application ID
+`com.sefameert.darkexcept.test`, version name `1.0.0-test`, and the label
+"DarkExcept Test", so it can be installed next to the stable release.
+
+```powershell
+.\gradlew.bat :app:assembleDebug
+```
+
+Install `app/build/outputs/apk/debug/app-debug.apk` on a device with Shizuku installed
+and running. To verify shell UID 2000, start Shizuku through ADB rather than root. The test
+screen never falls back to root when Shizuku is selected.
 The wrapper validates the Gradle distribution using its pinned SHA-256 checksum.
 
 ## Release signing
@@ -81,3 +95,12 @@ or pass it as a command-line argument.
 
 Never commit signing keys, passwords, `keystore.properties`, local SDK configuration,
 APK files, or build outputs. The private key must remain under the owner's control.
+
+## Versioning
+
+For the 1.1.0 development line, keep `versionName = "1.1.0-dev"` and increment
+`versionCode` for every build (`8` for the first one). APK names include both the version
+name and version code, for example `DarkExcept-1.1.0-dev-8-release.apk`.
+
+The application ID and signing key are unchanged from 1.0.0, so a newer build can update an
+existing installation in place.
