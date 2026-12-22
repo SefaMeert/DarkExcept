@@ -78,9 +78,8 @@ private fun DarkExceptApp(viewModel: DarkExceptViewModel) {
                 AppScreen.HOME -> HomeScreen(
                     state = state,
                     onOpenApps = { screen = AppScreen.APPS },
-                    onSelectBackend = viewModel::selectBackend,
-                    onRetryPrivilege = viewModel::retryPrivilege,
-                    onRequestPermission = viewModel::requestShizukuPermission,
+                    onRootAccess = viewModel::checkRoot,
+                    onShizukuAccess = viewModel::requestShizukuAccess,
                     onForceInvertChange = viewModel::setForceInvertEnabled,
                 )
 

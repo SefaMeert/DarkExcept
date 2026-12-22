@@ -25,6 +25,7 @@ import com.sefameert.darkexcept.logic.CompatibilityStatus
 import com.sefameert.darkexcept.logic.PackageNames
 import com.sefameert.darkexcept.privilege.AidlSettingsService
 import com.sefameert.darkexcept.privilege.AutoConnectPolicy
+import com.sefameert.darkexcept.privilege.BackendSelectionPolicy
 import com.sefameert.darkexcept.privilege.IShizukuSettingsService
 import com.sefameert.darkexcept.privilege.PrivilegeBackend
 import com.sefameert.darkexcept.privilege.PrivilegePolicy
@@ -52,6 +53,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import rikka.shizuku.Shizuku
 
 enum class RootStatus {
+    NOT_CHECKED,
     CHECKING,
     GRANTED,
     UNAVAILABLE,
@@ -60,7 +62,7 @@ enum class RootStatus {
 data class UiState(
     val backend: PrivilegeBackend = PrivilegeBackend.ROOT,
     val rootChecking: Boolean = false,
-    val rootStatus: RootStatus = RootStatus.CHECKING,
+    val rootStatus: RootStatus = RootStatus.NOT_CHECKED,
     val rootDetail: String? = null,
     val binderAvailable: Boolean = false,
     val permissionGranted: Boolean = false,
@@ -107,6 +109,7 @@ class DarkExceptViewModel @JvmOverloads constructor(
     val snackbar: SharedFlow<AppError> = _snackbar.asSharedFlow()
 
     private val refreshMutex = Mutex()
+    private var coldStart = true
     private var debounceJob: Job? = null
     private var autoConnectJob: Job? = null
     private var shizukuService: SettingsService? = null
@@ -140,7 +143,7 @@ class DarkExceptViewModel @JvmOverloads constructor(
                 }
                 updateShizukuStatus()
                 if (granted) {
-                    maybeAutoConnect()
+                    reevaluateBackend()
                 } else {
                     _snackbar.tryEmit(AppError(AppErrorKind.SHIZUKU_PERMISSION_DENIED))
                 }
@@ -180,12 +183,14 @@ class DarkExceptViewModel @JvmOverloads constructor(
                 )
             }
             refreshSystemState()
+            reevaluateBackend()
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
             shizukuService = null
             shizukuRunner = null
             _uiState.update {
+                val shizukuIsActive = it.backend == PrivilegeBackend.SHIZUKU
                 it.copy(
                     connecting = false,
                     serviceConnected = false,
@@ -195,13 +200,18 @@ class DarkExceptViewModel @JvmOverloads constructor(
                     } else {
                         ShizukuStatus.NOT_RUNNING
                     },
-                    compatibility = CompatibilityStatus.UNVERIFIED,
-                    forceInvertEnabled = null,
-                    excludedPackages = null,
+                    compatibility = if (shizukuIsActive) {
+                        CompatibilityStatus.UNVERIFIED
+                    } else {
+                        it.compatibility
+                    },
+                    forceInvertEnabled = if (shizukuIsActive) null else it.forceInvertEnabled,
+                    excludedPackages = if (shizukuIsActive) null else it.excludedPackages,
                 )
             }
             updateShizukuStatus()
             maybeAutoConnect()
+            reevaluateBackend()
         }
     }
 
@@ -222,23 +232,24 @@ class DarkExceptViewModel @JvmOverloads constructor(
         Shizuku.addBinderDeadListener(binderDeadListener)
         Shizuku.addRequestPermissionResultListener(permissionListener)
         loadApps()
-        when (_uiState.value.backend) {
-            PrivilegeBackend.ROOT -> checkRoot()
-            PrivilegeBackend.SHIZUKU -> {
-                updateShizukuStatus()
-                maybeAutoConnect()
-            }
+        updateShizukuStatus()
+        if (_uiState.value.binderAvailable && _uiState.value.permissionGranted) {
+            // Shizuku is usable: do not trigger a Root permission prompt just to probe it.
+            reevaluateBackend(coldStart = coldStart)
+            coldStart = false
+        } else {
+            checkRoot()
         }
+        maybeAutoConnect()
         refreshSystemState()
     }
 
-    fun selectBackend(backend: PrivilegeBackend) {
+    /**
+     * Switches the active backend without user interaction. The persisted preference is a
+     * starting hint only; [BackendSelectionPolicy] decides the active method.
+     */
+    private fun activateBackend(backend: PrivilegeBackend) {
         if (backend == _uiState.value.backend) return
-        preferences.saveBackend(backend)
-
-        if (backend != PrivilegeBackend.SHIZUKU) {
-            stopShizukuConnection()
-        }
 
         _uiState.update {
             it.copy(
@@ -254,13 +265,49 @@ class DarkExceptViewModel @JvmOverloads constructor(
             )
         }
 
-        when (backend) {
-            PrivilegeBackend.ROOT -> checkRoot()
-            PrivilegeBackend.SHIZUKU -> {
-                updateShizukuStatus()
-                maybeAutoConnect()
-            }
+        if (backend == PrivilegeBackend.SHIZUKU) {
+            updateShizukuStatus()
+            maybeAutoConnect()
         }
+        refreshSystemState()
+    }
+
+    /**
+     * Re-applies the backend selection policy after a Root or Shizuku status change. A
+     * cold start prefers Shizuku when both methods are usable; afterwards the working
+     * method is kept until it is lost.
+     */
+    private fun reevaluateBackend(coldStart: Boolean = false) {
+        val state = _uiState.value
+        val shizukuAvailable = state.serviceConnected ||
+            (
+                state.binderAvailable &&
+                    state.permissionGranted &&
+                    state.shizukuStatus != ShizukuStatus.ERROR &&
+                    !AutoConnectPolicy.isExhausted(state.autoConnectAttempts)
+                )
+        val selected = BackendSelectionPolicy.select(
+            active = state.backend,
+            rootAvailable = state.rootStatus == RootStatus.GRANTED,
+            shizukuAvailable = shizukuAvailable,
+            coldStart = coldStart,
+        )
+        if (selected != null && selected != state.backend) {
+            activateBackend(selected)
+        } else if (selected == PrivilegeBackend.SHIZUKU) {
+            maybeAutoConnect()
+        }
+    }
+
+    /** Explicit user action from the "Shizuku access" button. */
+    fun requestShizukuAccess() {
+        if (!_uiState.value.permissionGranted) {
+            requestShizukuPermission()
+            return
+        }
+        _uiState.update { it.copy(autoConnectAttempts = 0) }
+        activateBackend(PrivilegeBackend.SHIZUKU)
+        maybeAutoConnect()
     }
 
     fun checkRoot() {
@@ -275,33 +322,33 @@ class DarkExceptViewModel @JvmOverloads constructor(
             }
             val probe = withContext(Dispatchers.IO) { rootRepository.probeRoot() }
             _uiState.update {
+                val rootIsActive = it.backend == PrivilegeBackend.ROOT
                 it.copy(
                     rootChecking = false,
                     rootStatus = if (probe.available) RootStatus.GRANTED else RootStatus.UNAVAILABLE,
                     rootDetail = probe.detail,
-                    compatibility = if (probe.available) {
-                        it.compatibility
-                    } else {
+                    compatibility = if (rootIsActive && !probe.available) {
                         CompatibilityStatus.UNVERIFIED
+                    } else {
+                        it.compatibility
                     },
-                    forceInvertEnabled = if (probe.available) it.forceInvertEnabled else null,
-                    excludedPackages = if (probe.available) it.excludedPackages else null,
+                    forceInvertEnabled = if (rootIsActive && !probe.available) {
+                        null
+                    } else {
+                        it.forceInvertEnabled
+                    },
+                    excludedPackages = if (rootIsActive && !probe.available) {
+                        null
+                    } else {
+                        it.excludedPackages
+                    },
                 )
             }
             if (probe.available && _uiState.value.backend == PrivilegeBackend.ROOT) {
                 refreshSystemState()
             }
-        }
-    }
-
-    fun retryPrivilege() {
-        when (_uiState.value.backend) {
-            PrivilegeBackend.ROOT -> checkRoot()
-            PrivilegeBackend.SHIZUKU -> {
-                _uiState.update { it.copy(autoConnectAttempts = 0) }
-                updateShizukuStatus()
-                maybeAutoConnect()
-            }
+            reevaluateBackend(coldStart = coldStart)
+            coldStart = false
         }
     }
 
@@ -334,16 +381,22 @@ class DarkExceptViewModel @JvmOverloads constructor(
             shizukuService = null
             shizukuRunner = null
             _uiState.update {
+                val shizukuIsActive = it.backend == PrivilegeBackend.SHIZUKU
                 it.copy(
                     serviceConnected = false,
                     connecting = false,
                     userServiceUid = null,
-                    compatibility = CompatibilityStatus.UNVERIFIED,
-                    forceInvertEnabled = null,
-                    excludedPackages = null,
+                    compatibility = if (shizukuIsActive) {
+                        CompatibilityStatus.UNVERIFIED
+                    } else {
+                        it.compatibility
+                    },
+                    forceInvertEnabled = if (shizukuIsActive) null else it.forceInvertEnabled,
+                    excludedPackages = if (shizukuIsActive) null else it.excludedPackages,
                 )
             }
             updateShizukuStatus()
+            checkRootIfNotProbed()
         } else {
             val previousPermission = _uiState.value.permissionGranted
             val granted = runCatching {
@@ -354,7 +407,7 @@ class DarkExceptViewModel @JvmOverloads constructor(
             }
             updateShizukuStatus()
             if (granted) {
-                maybeAutoConnect()
+                reevaluateBackend()
             }
         }
 
@@ -568,6 +621,7 @@ class DarkExceptViewModel @JvmOverloads constructor(
         shizukuService = null
         shizukuRunner = null
         _uiState.update {
+            val shizukuIsActive = it.backend == PrivilegeBackend.SHIZUKU
             it.copy(
                 binderAvailable = false,
                 permissionGranted = false,
@@ -577,26 +631,17 @@ class DarkExceptViewModel @JvmOverloads constructor(
                 shizukuServerUid = null,
                 userServiceUid = null,
                 autoConnectAttempts = 0,
-                compatibility = CompatibilityStatus.UNVERIFIED,
-                forceInvertEnabled = null,
-                excludedPackages = null,
+                compatibility = if (shizukuIsActive) {
+                    CompatibilityStatus.UNVERIFIED
+                } else {
+                    it.compatibility
+                },
+                forceInvertEnabled = if (shizukuIsActive) null else it.forceInvertEnabled,
+                excludedPackages = if (shizukuIsActive) null else it.excludedPackages,
             )
         }
-    }
-
-    private fun stopShizukuConnection() {
-        autoConnectJob?.cancel()
-        autoConnectJob = null
-        if (_uiState.value.serviceConnected || _uiState.value.connecting) {
-            runCatching {
-                Shizuku.unbindUserService(userServiceArgs, userServiceConnection, true)
-            }
-        }
-        shizukuService = null
-        shizukuRunner = null
-        _uiState.update {
-            it.copy(connecting = false, serviceConnected = false, userServiceUid = null)
-        }
+        checkRootIfNotProbed()
+        reevaluateBackend()
     }
 
     private fun bindUserService() {
@@ -622,6 +667,13 @@ class DarkExceptViewModel @JvmOverloads constructor(
      * result, and stops after [AutoConnectPolicy.MAX_ATTEMPTS] until an external event
      * resets the counter.
      */
+    private fun checkRootIfNotProbed() {
+        val state = _uiState.value
+        if (!state.rootChecking && state.rootStatus == RootStatus.NOT_CHECKED) {
+            checkRoot()
+        }
+    }
+
     private fun maybeAutoConnect() {
         if (autoConnectJob?.isActive == true) return
 
@@ -644,6 +696,8 @@ class DarkExceptViewModel @JvmOverloads constructor(
                         !state.serviceConnected
                     ) {
                         _uiState.update { it.copy(shizukuStatus = ShizukuStatus.ERROR) }
+                        checkRootIfNotProbed()
+                        reevaluateBackend()
                     }
                     break
                 }

@@ -270,6 +270,37 @@ capsule Close button. A raw error appears under a separate heading in a neutral 
 The design's download/open Shizuku actions are not implemented because they would add
 new functionality; Retry is reused instead.
 
+## 0023 - Unified privilege card and automatic backend selection (Build 12)
+
+The Build 11 selector required the user to switch tabs to see one method at a time. Show
+both methods in one card instead: an outline icon, the method name, and its real status.
+ROM compatibility stays visible in the same row structure. When neither method is usable,
+show a single general error with equal-width capsule buttons for Root and Shizuku access;
+while at least one method works, show no per-method error or retry action. The technical
+details row stays a full-width clickable row, and the dialog groups diagnostics per
+method.
+
+Select the active backend with a pure policy (`BackendSelectionPolicy`): keep the working
+method, use the only available one, prefer Shizuku on a cold start when both are usable,
+and leave no backend active when neither is usable. Root and Shizuku statuses are tracked
+independently; the active backend only decides which one reads and writes settings. The
+persisted preference is a starting hint, not an authority.
+
+## 0024 - Conditional privilege card and Root priority (Build 13)
+
+Build 12 was accepted visually. Change only the privilege card:
+
+- `PrivilegeVisibilityPolicy` derives what is shown: a successful method hides the other
+  row; when both succeed only the active method is shown; the general error and both
+  rows appear only when neither method is usable and nothing is still checking; hidden
+  rows are not composed, so no gap remains.
+- `BackendSelectionPolicy` now prefers Root on a cold start. The active method is kept
+  while usable, and the other usable method is used when it is lost.
+- To avoid a Root permission prompt while Shizuku is usable, Root is not probed
+  automatically in that case. It is probed when Shizuku becomes unavailable or when the
+  user taps "Root access", so a cold-start Root priority needs a known Root status.
+- The technical dialog keeps both method groups and adds the active method.
+
 ## Open questions
 
 - Definitive compatibility checks: absence of known setting keys currently blocks writes.

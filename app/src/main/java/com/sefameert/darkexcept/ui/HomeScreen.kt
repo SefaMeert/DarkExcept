@@ -3,7 +3,6 @@ package com.sefameert.darkexcept.ui
 import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,8 +36,6 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -65,6 +62,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.sefameert.darkexcept.BuildConfig
 import com.sefameert.darkexcept.R
@@ -72,6 +70,7 @@ import com.sefameert.darkexcept.RootStatus
 import com.sefameert.darkexcept.UiState
 import com.sefameert.darkexcept.logic.CompatibilityStatus
 import com.sefameert.darkexcept.privilege.PrivilegeBackend
+import com.sefameert.darkexcept.privilege.PrivilegeVisibilityPolicy
 import com.sefameert.darkexcept.privilege.ShizukuStatus
 import com.sefameert.darkexcept.ui.components.SectionCard
 
@@ -79,9 +78,8 @@ import com.sefameert.darkexcept.ui.components.SectionCard
 fun HomeScreen(
     state: UiState,
     onOpenApps: () -> Unit,
-    onSelectBackend: (PrivilegeBackend) -> Unit,
-    onRetryPrivilege: () -> Unit,
-    onRequestPermission: () -> Unit,
+    onRootAccess: () -> Unit,
+    onShizukuAccess: () -> Unit,
     onForceInvertChange: (Boolean) -> Unit,
 ) {
     LazyColumn(
@@ -95,9 +93,8 @@ fun HomeScreen(
         item {
             PrivilegeCard(
                 state = state,
-                onSelectBackend = onSelectBackend,
-                onRetryPrivilege = onRetryPrivilege,
-                onRequestPermission = onRequestPermission,
+                onRootAccess = onRootAccess,
+                onShizukuAccess = onShizukuAccess,
             )
         }
         item {
@@ -184,23 +181,72 @@ private fun HomeCard(
 @Composable
 private fun PrivilegeCard(
     state: UiState,
-    onSelectBackend: (PrivilegeBackend) -> Unit,
-    onRetryPrivilege: () -> Unit,
-    onRequestPermission: () -> Unit,
+    onRootAccess: () -> Unit,
+    onShizukuAccess: () -> Unit,
 ) {
     var showTechnical by rememberSaveable { mutableStateOf(false) }
+    val visibility = PrivilegeVisibilityPolicy.visibility(
+        active = state.backend,
+        rootAvailable = state.rootStatus == RootStatus.GRANTED,
+        shizukuAvailable = state.shizukuStatus == ShizukuStatus.CONNECTED,
+        rootBusy = state.rootChecking,
+        shizukuBusy = state.shizukuStatus == ShizukuStatus.READY ||
+            state.shizukuStatus == ShizukuStatus.CONNECTING,
+    )
 
     HomeCard(title = stringResource(R.string.privilege_method)) {
-        BackendSelector(
-            backend = state.backend,
-            onSelect = onSelectBackend,
+        if (visibility.showRootRow) {
+            PrivilegeMethodRow(
+                name = stringResource(R.string.backend_root),
+                status = rootStatusLabel(state),
+                success = state.rootStatus == RootStatus.GRANTED,
+                loading = state.rootChecking,
+            )
+        }
+        if (visibility.showShizukuRow) {
+            PrivilegeMethodRow(
+                name = stringResource(R.string.backend_shizuku),
+                status = shizukuStatusLabel(state.shizukuStatus),
+                success = state.shizukuStatus == ShizukuStatus.CONNECTED,
+                loading = state.shizukuStatus == ShizukuStatus.CONNECTING,
+            )
+        }
+
+        HorizontalDivider(
+            modifier = Modifier.padding(top = 4.dp),
+            color = MaterialTheme.colorScheme.outlineVariant,
         )
 
-        PrivilegeStatusContent(
-            state = state,
-            onRetry = onRetryPrivilege,
-            onRequestPermission = onRequestPermission,
+        PrivilegeInfoRow(
+            label = stringResource(R.string.rom_compatibility),
+            value = romStatusLabel(state.compatibility),
+            icon = if (state.compatibility == CompatibilityStatus.SUPPORTED) {
+                Icons.Outlined.CheckCircle
+            } else {
+                Icons.Outlined.Warning
+            },
+            loading = state.compatibility == CompatibilityStatus.CHECKING,
+            iconTint = if (state.compatibility == CompatibilityStatus.UNSUPPORTED) {
+                MaterialTheme.colorScheme.error
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
         )
+
+        if (state.compatibility == CompatibilityStatus.UNSUPPORTED) {
+            Text(
+                text = stringResource(R.string.compat_unsupported_warning),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+
+        if (visibility.showGeneralError) {
+            PrivilegeErrorBlock(
+                onRootAccess = onRootAccess,
+                onShizukuAccess = onShizukuAccess,
+            )
+        }
 
         HorizontalDivider(
             modifier = Modifier.padding(top = 4.dp),
@@ -244,184 +290,104 @@ private fun PrivilegeCard(
 }
 
 @Composable
-private fun BackendSelector(
-    backend: PrivilegeBackend,
-    onSelect: (PrivilegeBackend) -> Unit,
+private fun PrivilegeMethodRow(
+    name: String,
+    status: String,
+    success: Boolean,
+    loading: Boolean,
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(50))
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        BackendOption(
-            label = stringResource(R.string.backend_root),
-            selected = backend == PrivilegeBackend.ROOT,
-            onClick = { onSelect(PrivilegeBackend.ROOT) },
-            modifier = Modifier.weight(1f),
-        )
-        BackendOption(
-            label = stringResource(R.string.backend_shizuku),
-            selected = backend == PrivilegeBackend.SHIZUKU,
-            onClick = { onSelect(PrivilegeBackend.SHIZUKU) },
-            modifier = Modifier.weight(1f),
-        )
-    }
-}
-
-@Composable
-private fun BackendOption(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier.height(44.dp),
-        shape = RoundedCornerShape(50),
-        color = if (selected) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            Color.Transparent
-        },
-        contentColor = if (selected) {
-            MaterialTheme.colorScheme.onPrimary
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        },
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            )
-        }
-    }
-}
-
-@Composable
-private fun PrivilegeStatusContent(
-    state: UiState,
-    onRetry: () -> Unit,
-    onRequestPermission: () -> Unit,
-) {
-    val accessLoading = when (state.backend) {
-        PrivilegeBackend.ROOT -> state.rootChecking
-        PrivilegeBackend.SHIZUKU -> state.shizukuStatus == ShizukuStatus.CONNECTING
-    }
-    val accessGranted = when (state.backend) {
-        PrivilegeBackend.ROOT -> state.rootStatus == RootStatus.GRANTED
-        PrivilegeBackend.SHIZUKU -> state.shizukuStatus == ShizukuStatus.CONNECTED
-    }
-    val accessText = when (state.backend) {
-        PrivilegeBackend.ROOT -> when {
-            state.rootChecking -> stringResource(R.string.root_checking)
-            state.rootStatus == RootStatus.GRANTED -> stringResource(R.string.root_granted)
-            else -> stringResource(R.string.root_unavailable)
-        }
-
-        PrivilegeBackend.SHIZUKU -> shizukuStatusLabel(state.shizukuStatus)
-    }
-
-    PrivilegeInfoRow(
-        label = stringResource(R.string.access_status),
-        value = accessText,
-        icon = if (accessGranted) Icons.Outlined.CheckCircle else Icons.Outlined.Warning,
-        loading = accessLoading,
-        iconTint = if (accessGranted) {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        } else {
-            MaterialTheme.colorScheme.error
-        },
-    )
-
-    PrivilegeInfoRow(
-        label = stringResource(R.string.rom_compatibility),
-        value = when (state.compatibility) {
-            CompatibilityStatus.CHECKING -> stringResource(R.string.compat_checking)
-            CompatibilityStatus.SUPPORTED -> stringResource(R.string.compat_supported)
-            CompatibilityStatus.UNVERIFIED -> stringResource(R.string.compat_unverified)
-            CompatibilityStatus.UNSUPPORTED -> stringResource(R.string.compat_unsupported)
-        },
-        icon = if (state.compatibility == CompatibilityStatus.SUPPORTED) {
-            Icons.Outlined.CheckCircle
-        } else {
-            Icons.Outlined.Warning
-        },
-        loading = state.compatibility == CompatibilityStatus.CHECKING,
-        iconTint = if (state.compatibility == CompatibilityStatus.UNSUPPORTED) {
-            MaterialTheme.colorScheme.error
-        } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        },
-    )
-
-    when (state.backend) {
-        PrivilegeBackend.ROOT -> {
-            if (!state.rootChecking && state.rootStatus != RootStatus.GRANTED) {
-                PrivilegeHelp(
-                    text = stringResource(R.string.root_unavailable_help),
-                    actionLabel = stringResource(R.string.retry),
-                    actionIcon = Icons.Outlined.Refresh,
-                    onAction = onRetry,
+        Box(
+            modifier = Modifier.size(24.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (loading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    strokeWidth = 2.dp,
+                )
+            } else {
+                Icon(
+                    imageVector = if (success) {
+                        Icons.Outlined.CheckCircle
+                    } else {
+                        Icons.Outlined.Warning
+                    },
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp),
                 )
             }
         }
-
-        PrivilegeBackend.SHIZUKU -> when (state.shizukuStatus) {
-            ShizukuStatus.NOT_RUNNING -> PrivilegeHelp(
-                text = stringResource(R.string.shizuku_not_running_help),
-                actionLabel = stringResource(R.string.retry),
-                actionIcon = Icons.Outlined.Refresh,
-                onAction = onRetry,
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = name,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
             )
-
-            ShizukuStatus.PERMISSION_REQUIRED,
-            ShizukuStatus.PERMISSION_DENIED,
-            -> PrivilegeHelp(
-                text = stringResource(R.string.shizuku_permission_help),
-                actionLabel = stringResource(R.string.request_permission),
-                actionIcon = Icons.Outlined.Lock,
-                onAction = onRequestPermission,
-            )
-
-            ShizukuStatus.ERROR -> PrivilegeHelp(
-                text = stringResource(R.string.shizuku_error_help),
-                actionLabel = stringResource(R.string.retry),
-                actionIcon = Icons.Outlined.Refresh,
-                onAction = onRetry,
-            )
-
-            ShizukuStatus.READY -> Text(
-                text = stringResource(R.string.shizuku_ready_help),
+            Text(
+                text = status,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-
-            ShizukuStatus.CONNECTED -> {
-                if (state.userServiceUid == 0 || state.shizukuServerUid == 0) {
-                    Text(
-                        text = stringResource(R.string.shizuku_root_backed_warning),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            }
-
-            ShizukuStatus.CONNECTING -> Unit
         }
     }
+}
 
-    if (state.compatibility == CompatibilityStatus.UNSUPPORTED) {
+@Composable
+private fun PrivilegeErrorBlock(
+    onRootAccess: () -> Unit,
+    onShizukuAccess: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                Icons.Outlined.Warning,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.error,
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = stringResource(R.string.privilege_unavailable),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
         Text(
-            text = stringResource(R.string.compat_unsupported_warning),
+            text = stringResource(R.string.privilege_unavailable_help),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Button(
+                onClick = onRootAccess,
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(50),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.root_access_action),
+                    textAlign = TextAlign.Center,
+                )
+            }
+            Button(
+                onClick = onShizukuAccess,
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(50),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.shizuku_access_action),
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
     }
 }
 
@@ -472,47 +438,19 @@ private fun PrivilegeInfoRow(
 }
 
 @Composable
-private fun PrivilegeHelp(
-    text: String,
-    actionLabel: String? = null,
-    actionIcon: ImageVector? = null,
-    onAction: (() -> Unit)? = null,
-) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    if (actionLabel != null && onAction != null) {
-        PrivilegeActionButton(
-            label = actionLabel,
-            icon = actionIcon,
-            onClick = onAction,
-        )
-    }
+private fun rootStatusLabel(state: UiState): String = when {
+    state.rootChecking -> stringResource(R.string.root_checking)
+    state.rootStatus == RootStatus.GRANTED -> stringResource(R.string.root_granted)
+    state.rootStatus == RootStatus.NOT_CHECKED -> stringResource(R.string.unknown)
+    else -> stringResource(R.string.root_unavailable)
 }
 
 @Composable
-private fun PrivilegeActionButton(
-    label: String,
-    icon: ImageVector?,
-    onClick: () -> Unit,
-) {
-    Button(
-        onClick = onClick,
-        shape = RoundedCornerShape(50),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-    ) {
-        if (icon != null) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-        }
-        Text(label)
-    }
+private fun romStatusLabel(compatibility: CompatibilityStatus): String = when (compatibility) {
+    CompatibilityStatus.CHECKING -> stringResource(R.string.compat_checking)
+    CompatibilityStatus.SUPPORTED -> stringResource(R.string.compat_supported)
+    CompatibilityStatus.UNVERIFIED -> stringResource(R.string.compat_unverified)
+    CompatibilityStatus.UNSUPPORTED -> stringResource(R.string.compat_unsupported)
 }
 
 @Composable
@@ -521,11 +459,6 @@ private fun TechnicalInfoDialog(
     onDismiss: () -> Unit,
 ) {
     val maxContentHeight = (LocalConfiguration.current.screenHeightDp * 0.5f).dp
-    val technicalError = if (state.backend == PrivilegeBackend.ROOT) {
-        state.rootDetail
-    } else {
-        null
-    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -536,30 +469,29 @@ private fun TechnicalInfoDialog(
                     modifier = Modifier
                         .heightIn(max = maxContentHeight)
                         .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     TechnicalItem(
-                        label = stringResource(R.string.privilege_method),
+                        label = stringResource(R.string.active_method),
                         value = when (state.backend) {
                             PrivilegeBackend.ROOT -> stringResource(R.string.backend_root)
                             PrivilegeBackend.SHIZUKU -> stringResource(R.string.backend_shizuku)
                         },
                     )
-                    TechnicalItem(
-                        label = stringResource(R.string.connection_status),
-                        value = when (state.backend) {
-                            PrivilegeBackend.ROOT -> when {
-                                state.rootChecking -> stringResource(R.string.root_checking)
-                                state.rootStatus == RootStatus.GRANTED ->
-                                    stringResource(R.string.root_granted)
-
-                                else -> stringResource(R.string.root_unavailable)
-                            }
-
-                            PrivilegeBackend.SHIZUKU -> shizukuStatusLabel(state.shizukuStatus)
-                        },
-                    )
-                    if (state.backend == PrivilegeBackend.SHIZUKU) {
+                    TechnicalGroup(title = stringResource(R.string.backend_root)) {
+                        TechnicalItem(
+                            label = stringResource(R.string.connection_status),
+                            value = rootStatusLabel(state),
+                        )
+                        if (!state.rootDetail.isNullOrBlank()) {
+                            TechnicalErrorBlock(detail = state.rootDetail)
+                        }
+                    }
+                    TechnicalGroup(title = stringResource(R.string.backend_shizuku)) {
+                        TechnicalItem(
+                            label = stringResource(R.string.connection_status),
+                            value = shizukuStatusLabel(state.shizukuStatus),
+                        )
                         TechnicalItem(
                             label = stringResource(R.string.shizuku_server_uid),
                             value = state.shizukuServerUid?.toString()
@@ -570,26 +502,12 @@ private fun TechnicalInfoDialog(
                             value = state.userServiceUid?.toString()
                                 ?: stringResource(R.string.unknown),
                         )
-                    }
-                    if (!technicalError.isNullOrBlank()) {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (state.userServiceUid == 0 || state.shizukuServerUid == 0) {
                             Text(
-                                text = stringResource(R.string.technical_error),
+                                text = stringResource(R.string.shizuku_root_backed_warning),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = MaterialTheme.colorScheme.error,
                             )
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            ) {
-                                SelectionContainer {
-                                    Text(
-                                        text = technicalError,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        modifier = Modifier.padding(12.dp),
-                                    )
-                                }
-                            }
                         }
                     }
                 }
@@ -605,6 +523,44 @@ private fun TechnicalInfoDialog(
         },
         confirmButton = {},
     )
+}
+
+@Composable
+private fun TechnicalGroup(
+    title: String,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        content()
+    }
+}
+
+@Composable
+private fun TechnicalErrorBlock(detail: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = stringResource(R.string.technical_error),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        ) {
+            SelectionContainer {
+                Text(
+                    text = detail,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(12.dp),
+                )
+            }
+        }
+    }
 }
 
 @Composable

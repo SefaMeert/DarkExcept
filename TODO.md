@@ -14,8 +14,10 @@
 - [x] Device acceptance of 1.1.0-dev Build 9: light/dark theme, large fonts, privilege
       card states, and the four Home cards.
 - [x] Device review of 1.1.0-dev Build 10; not visually accepted.
-- [ ] Device acceptance of 1.1.0-dev Build 11: access and ROM rows, technical details
-      dialog, and capsule actions in light and dark themes, TR/EN, and large fonts.
+- [x] Device acceptance of 1.1.0-dev Build 11.
+- [x] Device acceptance of the 1.1.0-dev Build 12 interface design.
+- [ ] Device acceptance of 1.1.0-dev Build 13: conditional privilege card visibility,
+      Root-priority selection, and the technical dialog with the active method.
 - [ ] Device verification of exclusion persistence and preservation of other entries
       through the interface.
 - [ ] Finalize and publish 1.1.0 after owner acceptance.

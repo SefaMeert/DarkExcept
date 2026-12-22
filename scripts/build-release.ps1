@@ -248,6 +248,10 @@ if (-not (Test-Path -LiteralPath $releaseApk -PathType Leaf)) {
     throw "Release APK was not produced."
 }
 
+if (Test-Path -LiteralPath $outputApk) {
+    throw "Refusing to overwrite an existing APK: $outputApk"
+}
+
 Write-Host "Verifying the release APK signature..."
 & $apkSigner verify --verbose --print-certs $releaseApk
 if ($LASTEXITCODE -ne 0) {

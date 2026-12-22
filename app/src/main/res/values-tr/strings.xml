@@ -3,26 +3,24 @@
     <string name="app_name">DarkExcept</string>
     <string name="back">Geri</string>
 
-    <string name="privilege_method">Yetki yöntemi</string>
+    <string name="privilege_method">Yetki yönetimi</string>
     <string name="backend_root">Root</string>
     <string name="backend_shizuku">Shizuku</string>
 
-    <string name="access_status">Erişim durumu</string>
     <string name="root_checking">Kontrol ediliyor</string>
-    <string name="root_granted">Erişim sağlandı</string>
-    <string name="root_unavailable">Erişim alınamadı</string>
-    <string name="root_unavailable_help">Root erişimi sağlanamadı. Root yöneticinizden DarkExcept\'e izin verin ve gerekirse uygulamayı yeniden başlatın.</string>
+    <string name="root_granted">Bağlandı</string>
+    <string name="root_unavailable">Kullanılamıyor</string>
+
+    <string name="privilege_unavailable">Yetki sağlanamadı</string>
+    <string name="privilege_unavailable_help">DarkExcept\'i kullanabilmek için Root veya Shizuku erişimi sağlayın.</string>
+    <string name="root_access_action">Root erişimi</string>
+    <string name="shizuku_access_action">Shizuku erişimi</string>
 
     <string name="shizuku_server_uid">Shizuku sunucu UID</string>
     <string name="user_service_uid">UserService UID</string>
-    <string name="request_permission">İzin ver</string>
-    <string name="shizuku_not_running_help">Shizuku çalışmıyor. Gerekirse kurun, başlatın ve yeniden deneyin.</string>
-    <string name="shizuku_permission_help">DarkExcept\'e Shizuku izni verin. İzin yalnızca butona bastığınızda istenir.</string>
-    <string name="shizuku_error_help">Shizuku servisine bağlanılamadı. Shizuku\'yu yeniden başlatın veya tekrar deneyin.</string>
-    <string name="shizuku_ready_help">İzin verildi. Otomatik bağlanılıyor…</string>
     <string name="shizuku_root_backed_warning">Shizuku root olarak çalışıyor (UID 0). Shell UID 2000 doğrulaması için Shizuku\'yu ADB üzerinden başlatın.</string>
 
-    <string name="status_not_running">Shizuku çalışmıyor</string>
+    <string name="status_not_running">Servis çalışmıyor</string>
     <string name="status_ready">Hazır</string>
     <string name="status_permission_required">İzin gerekli</string>
     <string name="status_permission_denied">İzin verilmedi</string>
@@ -35,7 +33,7 @@
     <string name="compat_supported">Uyumlu</string>
     <string name="compat_unverified">Doğrulanamadı</string>
     <string name="compat_unsupported">Desteklenmiyor</string>
-    <string name="compat_unsupported_warning">Bu ROM, DarkExcept\'in ihtiyaç duyduğu genişletilmiş koyu tema işlevini desteklemiyor.</string>
+    <string name="compat_unsupported_warning">Bu ROM genişletilmiş koyu temayı desteklemiyor.</string>
 
     <string name="expanded_dark_theme">Genişletilmiş koyu tema</string>
     <string name="expanded_dark_theme_summary">Koyu temayı desteklemeyen uygulamaları koyulaştırır.</string>
@@ -67,6 +65,7 @@
     <string name="copy_details">Ayrıntıları kopyala</string>
     <string name="details_copied">Ayrıntılar kopyalandı</string>
     <string name="close">Kapat</string>
+    <string name="active_method">Aktif yöntem</string>
     <string name="connection_status">Bağlantı durumu</string>
     <string name="technical_details">Teknik ayrıntılar</string>
     <string name="technical_error">Teknik hata</string>

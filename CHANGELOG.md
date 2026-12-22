@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.1.0-dev (versionCode 13) - 2026-12-22
+
+Conditional privilege card and Root-priority selection.
+
+- The card hides the other method as soon as one succeeds; when both succeed, only the
+  active method is shown; when neither is usable, both rows and the general error with
+  the two capsule buttons are shown. No early error while checking.
+- Automatic selection now prefers Root on a cold start; the working method is kept, and
+  a lost method switches to the other usable one.
+- Root is not probed while Shizuku is usable, to avoid a Root permission prompt. The
+  technical dialog shows the active method.
+- Bumped versionCode to 13.
+
+## 1.1.0-dev (versionCode 12) - 2026-12-22
+
+Unified privilege management.
+
+- Removed the Root/Shizuku selector; both methods and their real status are shown in one
+  card.
+- Added automatic backend selection: keep the working method, use the only available one,
+  prefer Shizuku on a cold start when both work, and show a general error when neither is
+  usable.
+- One general error with equal-width "Root access" and "Shizuku access" capsule buttons;
+  no per-method error block while a method works.
+- ROM compatibility is always visible and keeps its neutral/error distinction.
+- Technical details dialog grouped per method.
+- Bumped versionCode to 12.
+
 ## 1.1.0-dev (versionCode 11) - 2026-12-22
 
 Privilege card layout update from the Build 11 design package.

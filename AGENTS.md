@@ -35,6 +35,8 @@ Project-specific instructions for agents working on DarkExcept. User instruction
 - Do not publish releases or upload APKs without the owner's approval.
 - Every build accepted on a device must be secured with a local Git commit before the
   next development phase begins. Commit, push, and publishing are independent operations.
+- Never overwrite an existing APK in `dist/`. If the target file already exists, stop the
+  archiving step, keep the existing file, and report the conflict.
 
 ## Verification
 
