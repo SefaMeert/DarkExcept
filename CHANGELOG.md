@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.1.0-dev (versionCode 11) - 2026-12-22
+
+Privilege card layout update from the Build 11 design package.
+
+- Access status and ROM compatibility rows now share one structure: outline icon, small
+  secondary label, and a medium-weight value.
+- ROM compatibility is always visible. "Not verified" stays neutral; only a real
+  incompatibility is an error.
+- The info icon was replaced by a clickable "Technical details" row with a chevron.
+- The technical details dialog stacks labels above values, scrolls for long content, and
+  has a full-width capsule Close button. Raw errors appear under a separate heading.
+- Capsule action buttons stay left-aligned with the rows and appear only when needed.
+- Bumped versionCode to 11.
+
+## 1.1.0-dev (versionCode 10) - 2026-12-22
+
+Privilege card refinement.
+
+- Compact, equal-width, borderless capsule Root/Shizuku selector. The selected option
+  uses the Monet primary role and a SemiBold label.
+- Status row with a filled icon, a short status text, and a trailing info button.
+- Technical information moved from an expandable section into a modal, so the card no
+  longer changes height. The modal lists the method, connection status, Shizuku UIDs, ROM
+  compatibility, and technical details.
+- ROM "not verified" moved out of the main card; the unsupported-ROM warning remains.
+- Solution actions are borderless capsule buttons, shown only when needed.
+- Bumped versionCode to 10. Other cards and screens are unchanged.
+
 ## 1.1.0-dev (versionCode 9) - 2026-12-22
 
 Interface and theme consistency update.

@@ -235,6 +235,41 @@ it. Remove the separate Settings screen and the top-right gear; move developer, 
 issue, and version information into an About card. Remove the personal website link. Lock
 the activity to portrait orientation.
 
+## 0021 - Privilege card refinement (Build 10)
+
+The Build 9 card was too tall and the selected segment was hard to distinguish in the
+light theme. Keep the equal-width capsule selector but remove the border: the selected
+option uses the Monet `primary`/`onPrimary` roles with a SemiBold label, and the
+unselected option uses `onSurfaceVariant` with a Medium label. Keep a 44 dp visual height
+so the Material minimum touch target is preserved.
+
+Show a single status row with a filled icon, a short status text, and a trailing info
+button. Move all technical values into an `AlertDialog` (method, connection status,
+Shizuku UIDs, ROM compatibility, root detail) so the card height no longer depends on
+expanded details. Show ROM "not verified" only in the dialog; keep the real unsupported
+warning in the card. Use borderless capsule buttons for solution actions, and show them
+only when an action is possible. Other cards and screens are out of scope.
+
+## 0022 - Privilege card rows and technical details dialog (Build 11)
+
+Build 10 was reviewed on a device but not visually accepted. Keep its capsule selector
+(Monet `primary`/`onPrimary`, SemiBold selected label) and rework the content below it
+after the Build 11 design package.
+
+Show two always-visible rows with one structure: a 24 dp outline icon, a small
+`onSurfaceVariant` label, and a medium-weight value. The first row reports access
+(access status); the second reports ROM compatibility. Use a spinner only while a real
+operation runs. "Not verified" is neutral, not an error; only an unsupported ROM uses the
+error color, plus a short explanation. Show a capsule action button only when an action is
+possible, left-aligned with the rows.
+
+Replace the filled info button with a full-width clickable row (document icon, "Technical
+details", chevron) under a thin divider. The dialog stacks labels above values, has a
+natural height with a screen-relative maximum and scrolling, and ends with a full-width
+capsule Close button. A raw error appears under a separate heading in a neutral surface.
+The design's download/open Shizuku actions are not implemented because they would add
+new functionality; Retry is reused instead.
+
 ## Open questions
 
 - Definitive compatibility checks: absence of known setting keys currently blocks writes.

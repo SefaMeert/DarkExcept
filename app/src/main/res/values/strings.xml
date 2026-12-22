@@ -7,34 +7,35 @@
     <string name="backend_root">Root</string>
     <string name="backend_shizuku">Shizuku</string>
 
-    <string name="root_checking">Checking…</string>
-    <string name="root_granted">Granted</string>
-    <string name="root_unavailable">Could not be obtained</string>
+    <string name="access_status">Access status</string>
+    <string name="root_checking">Checking</string>
+    <string name="root_granted">Access granted</string>
+    <string name="root_unavailable">Access could not be obtained</string>
     <string name="root_unavailable_help">Root access could not be obtained. Grant DarkExcept access in your root manager and restart the app if necessary.</string>
 
     <string name="shizuku_server_uid">Shizuku server UID</string>
     <string name="user_service_uid">UserService UID</string>
-    <string name="request_permission">Request permission</string>
+    <string name="request_permission">Grant permission</string>
     <string name="shizuku_not_running_help">Shizuku is not running. Install it if needed, start it, then retry.</string>
     <string name="shizuku_permission_help">Grant Shizuku permission to DarkExcept. Permission is only requested when you tap the button.</string>
     <string name="shizuku_error_help">The Shizuku service could not be connected. Start Shizuku again or retry.</string>
     <string name="shizuku_ready_help">Permission granted. Connecting automatically…</string>
     <string name="shizuku_root_backed_warning">Shizuku is running as root (UID 0). Start Shizuku through ADB to verify shell UID 2000.</string>
 
-    <string name="status_not_running">Not running</string>
+    <string name="status_not_running">Shizuku is not running</string>
     <string name="status_ready">Ready</string>
     <string name="status_permission_required">Permission required</string>
     <string name="status_permission_denied">Permission denied</string>
     <string name="status_connecting">Connecting</string>
     <string name="status_connected">Connected</string>
-    <string name="status_error">Error</string>
+    <string name="status_error">Could not connect</string>
 
     <string name="rom_compatibility">ROM compatibility</string>
     <string name="compat_checking">Checking…</string>
     <string name="compat_supported">Supported</string>
     <string name="compat_unverified">Not verified</string>
     <string name="compat_unsupported">Not supported</string>
-    <string name="compat_unsupported_warning">This ROM is not supported.</string>
+    <string name="compat_unsupported_warning">This ROM does not support the expanded dark theme function DarkExcept needs.</string>
 
     <string name="expanded_dark_theme">Expanded dark theme</string>
     <string name="expanded_dark_theme_summary">Darkens apps that do not support dark theme.</string>
@@ -66,9 +67,9 @@
     <string name="copy_details">Copy details</string>
     <string name="details_copied">Details copied</string>
     <string name="close">Close</string>
-    <string name="show_technical">Technical information</string>
-    <string name="hide_technical">Hide technical information</string>
-    <string name="compat_unverified_warning">ROM compatibility could not be verified.</string>
+    <string name="connection_status">Connection status</string>
+    <string name="technical_details">Technical details</string>
+    <string name="technical_error">Technical error</string>
     <string name="about_title">About</string>
     <string name="about_developer">Developer</string>
     <string name="about_source">Source code</string>
