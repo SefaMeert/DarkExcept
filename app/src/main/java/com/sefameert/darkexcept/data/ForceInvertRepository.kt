@@ -73,24 +73,10 @@ class ForceInvertRepository(
     }
 
     /**
-     * Returns the subset of the force-invert keys that the settings provider currently knows.
-     * Used as ROM evidence; absence is reported as "unverified", never as "supported".
+     * Runs the shared read/write compatibility probe through this backend's runner, so Root
+     * and Shizuku are checked with exactly the same commands.
      */
-    fun observedSettingKeys(): Set<String> {
-        val observed = mutableSetOf<String>()
-        collectKeys("secure", SettingsKeys.secure, observed)
-        collectKeys("system", SettingsKeys.system, observed)
-        return observed
-    }
-
-    private fun collectKeys(namespace: String, keys: Set<String>, into: MutableSet<String>) {
-        val result = runner.run("settings list $namespace")
-        if (!result.succeeded) return
-        result.output.lineSequence()
-            .map { it.substringBefore('=').trim() }
-            .filter { it in keys }
-            .forEach { into += it }
-    }
+    fun checkCompatibility(): CompatibilityProbeResult = CompatibilityProbe(runner).run()
 
     fun setForceInvertEnabled(enabled: Boolean): EnabledWriteResult {
         val value = if (enabled) "1" else "0"

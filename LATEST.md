@@ -1,70 +1,66 @@
 # Latest development build
 
-## 1.1.0-dev (versionCode 13) - 2026-12-22
+## 1.1.0-dev (versionCode 17) - 2026-12-22
 
-Status: Signed release APK produced and verified locally. The conditional privilege card
-and the Root-priority selection await on-device acceptance.
+Status: **Device acceptance completed** (2026-12-22), confirmed with ADB logcat and the
+persistent XML records: normal process starts no longer re-run the compatibility probe.
+Build 16 is not assumed to be accepted. Build 17 fixes the repeated compatibility probe
+and keeps the Build 16 app list visibility work.
 
 ### Artifact
 
-- APK: `dist/DarkExcept-1.1.0-dev-13-release.apk`
-- SHA-256: `2EA7A4C6189068AC7E8A35FC9C5E6365392170AD01A8C994B5B94E829DA9B1B9`
+- APK: `dist/DarkExcept-1.1.0-dev-17-release.apk`
+- SHA-256: `5800B31F40DFAFEFEBD23620B6AF53B2B459CE8721CB85363D30FE5587E699DA`
 - Package: `com.sefameert.darkexcept`
-- Version: `1.1.0-dev` / versionCode 13
-- APK signature: verified with `apksigner` using APK Signature Scheme v2
-  (RSA 2048, certificate `CN=DarkExcept, O=DarkExcept`).
-- An earlier draft of this build, made before the active-method row was added to the
-  technical dialog, was archived instead of overwritten:
-  `dist/archive/DarkExcept-1.1.0-dev-13-release-draft1.apk`
-  (`AF272AAB81203E196CEFE82927990461AF22090AAF89207495C3CC34A34F4160`).
-- Previous artifacts are unchanged: 1.0.0, Build 9, Build 10, Build 11 (source rebuild),
-  and Build 12.
+- Version: `1.1.0-dev` / versionCode 17
+- APK signature: verified with `apksigner` (APK Signature Scheme v2, RSA 2048,
+  `CN=DarkExcept, O=DarkExcept`).
+- Previous artifacts are unchanged (1.0.0 through Build 16).
 
 ### Verification
 
-- Unit tests were executed (not cached): 72 passed in the debug variant and 72 in the
-  release variant (64 existing + 8 new visibility tests).
-- `lintDebug`: 0 errors, 18 warnings. No new warnings were introduced.
+- 121 unit tests passed in the debug variant and 121 in the release variant.
+- `lintDebug`: 0 errors, 18 warnings. No new warnings.
 - Signed `assembleRelease`: passed.
 
-### Interface changes
+### Compatibility hint fix
 
-- Privilege card only. The other cards, the Apps screen, and the icons, colors,
-  typography, spacing, and button styles are unchanged.
-- Conditional visibility (`PrivilegeVisibilityPolicy`):
-  - Only Root succeeds: Root row only.
-  - Only Shizuku succeeds: Shizuku row only.
-  - Both succeed: only the active method's row.
-  - Neither usable: both rows, the general error, and the two capsule access buttons.
-  - No general error while a check or reconnection is still running.
-  - Hidden rows leave no gap because they are not composed at all.
-- The technical dialog still shows both methods, and now also the active method.
+Device evidence showed `compatibility.xml` with `backend=ROOT` matching the SDK and
+fingerprint, while `privilege.xml` still held `SHIZUKU` and the active method was ROOT.
+The hint was never updated, so every process start resolved SHIZUKU -> ROOT and the gate
+treated it as a real method change, forcing the probe.
 
-### Automatic method selection
+- `CompatibilitySession` now coordinates the record, the hint, and the gate. The hint is
+  saved only for a backend whose access is verified.
+- `PrivilegePreferences` and `CompatibilityPreferences` implement the store interfaces.
+- The gate distinguishes startup resolution from a real change: a switch away from a
+  backend forces a probe only if that backend had actually been usable in this process.
+- The persistent hint stays a starting hint only; it is never proof of access.
+- Probe results update the record only when the backend and generation are current.
+- Record writes use `commit = true` so a success survives an immediate process kill.
 
-`BackendSelectionPolicy` now prefers **Root** on a cold start when both methods are
-usable. It keeps the active method while it stays usable, uses the only usable method,
-switches to the other usable method when the active one is lost, and leaves no backend
-active when neither is usable.
+The Build 16 app list visibility and filtering changes are kept.
 
-To avoid a Root permission prompt while Shizuku is usable, Root is not probed
-automatically at startup in that case; it is probed when Shizuku becomes unavailable or
-when the user taps "Root access". As a result, the cold-start Root priority applies when
-the Root status is already known. A single probe is never retried while Shizuku works.
+### Tests
 
-### Pending device checks
-
-- All visibility combinations while the app is running, including a method becoming
-  available again.
-- Root priority on a cold start when both methods are known to work.
-- Light/dark theme, TR/EN, large fonts, technical dialog with short and long content.
-- Real settings read/write with the selected method.
+- New `CompatibilitySessionTest` (11 tests) covering: stale SHIZUKU hint with a ROOT
+  record, the reverse direction, a new process with the updated hint, upgrade from an
+  older version, a real backend change, a real loss and regain, an invalid record or
+  system update, a delayed old-backend result, a current successful result, repeated
+  callbacks, and the hint not being saved before access is verified.
+- `CompatibilityGateTest` and `AppListFilterTest` from Build 16 still pass.
 
 ### Known limitations
 
-- ROM compatibility detection remains a heuristic.
-- Actual per-app darkening cannot be queried.
-- Shizuku may cache a granted permission.
-- The "Shizuku is not installed" state cannot be distinguished from "service is not
-  running" without a package query; the design's download/open actions do not exist in
-  the app.
+- The session and gate are pure and unit-tested; the full ViewModel lifecycle is
+  verified on a device.
+- Launcher visibility is a package-manager query without unit tests.
+- The compatibility probe proves settings access, not that darkening works on every ROM.
+- No Android 17 device is available.
+
+### Pending device checks
+
+- Two cold starts: the second must not write the force-invert settings.
+- A real method switch and a real loss and regain still probe once.
+- App list default, "All installed apps", and the excluded filter.
+- Light/dark, TR/EN, large fonts.

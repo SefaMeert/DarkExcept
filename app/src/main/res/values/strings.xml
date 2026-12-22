@@ -34,6 +34,16 @@
     <string name="compat_unverified">Not verified</string>
     <string name="compat_unsupported">Not supported</string>
     <string name="compat_unsupported_warning">This ROM does not support expanded dark theme.</string>
+    <string name="compat_access_error">Access error</string>
+
+    <string name="system_section">System</string>
+    <string name="android_version">Android version</string>
+    <string name="sdk_level">SDK level</string>
+    <string name="dark_theme_access">Expanded dark theme access</string>
+    <string name="exclusions_access">App exclusions access</string>
+    <string name="access_available">Access available</string>
+    <string name="access_unavailable">No access</string>
+    <string name="compatibility_explanation">The compatibility check verifies read and write access to the required system settings. It does not guarantee that darkening works correctly on every ROM.</string>
 
     <string name="expanded_dark_theme">Expanded dark theme</string>
     <string name="expanded_dark_theme_summary">Darkens apps that do not support dark theme.</string>
@@ -47,6 +57,7 @@
     <string name="search_apps">Search apps</string>
     <string name="clear_search">Clear search</string>
     <string name="show_system_apps">Show system apps</string>
+    <string name="show_all_apps">All installed apps</string>
     <string name="loading_apps">Loading apps…</string>
     <string name="no_apps_found">No apps found.</string>
     <string name="app_excluded">Excluded</string>

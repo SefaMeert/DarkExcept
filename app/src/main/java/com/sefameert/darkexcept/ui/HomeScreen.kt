@@ -3,6 +3,8 @@ package com.sefameert.darkexcept.ui
 import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,10 +14,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -23,6 +27,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.selection.toggleable
@@ -48,7 +53,9 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -56,8 +63,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -450,7 +459,15 @@ private fun romStatusLabel(compatibility: CompatibilityStatus): String = when (c
     CompatibilityStatus.CHECKING -> stringResource(R.string.compat_checking)
     CompatibilityStatus.SUPPORTED -> stringResource(R.string.compat_supported)
     CompatibilityStatus.UNVERIFIED -> stringResource(R.string.compat_unverified)
+    CompatibilityStatus.ACCESS_ERROR -> stringResource(R.string.compat_access_error)
     CompatibilityStatus.UNSUPPORTED -> stringResource(R.string.compat_unsupported)
+}
+
+@Composable
+private fun accessLabel(available: Boolean?): String = when (available) {
+    true -> stringResource(R.string.access_available)
+    false -> stringResource(R.string.access_unavailable)
+    null -> stringResource(R.string.unknown)
 }
 
 @Composable
@@ -465,19 +482,52 @@ private fun TechnicalInfoDialog(
         title = { Text(stringResource(R.string.technical_details)) },
         text = {
             Column {
-                Column(
-                    modifier = Modifier
-                        .heightIn(max = maxContentHeight)
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    TechnicalItem(
+                val scrollState = rememberScrollState()
+                var viewportHeightPx by remember { mutableIntStateOf(0) }
+                Row(modifier = Modifier.heightIn(max = maxContentHeight)) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .onSizeChanged { viewportHeightPx = it.height }
+                            .verticalScroll(scrollState),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        TechnicalItem(
                         label = stringResource(R.string.active_method),
                         value = when (state.backend) {
                             PrivilegeBackend.ROOT -> stringResource(R.string.backend_root)
                             PrivilegeBackend.SHIZUKU -> stringResource(R.string.backend_shizuku)
                         },
                     )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    TechnicalGroup(title = stringResource(R.string.system_section)) {
+                        TechnicalItem(
+                            label = stringResource(R.string.android_version),
+                            value = android.os.Build.VERSION.RELEASE,
+                        )
+                        TechnicalItem(
+                            label = stringResource(R.string.sdk_level),
+                            value = android.os.Build.VERSION.SDK_INT.toString(),
+                        )
+                        TechnicalItem(
+                            label = stringResource(R.string.dark_theme_access),
+                            value = accessLabel(state.forceInvertEnabled),
+                        )
+                        TechnicalItem(
+                            label = stringResource(R.string.exclusions_access),
+                            value = accessLabel(state.excludedPackages != null),
+                        )
+                        TechnicalItem(
+                            label = stringResource(R.string.rom_compatibility),
+                            value = romStatusLabel(state.compatibility),
+                        )
+                        Text(
+                            text = stringResource(R.string.compatibility_explanation),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     TechnicalGroup(title = stringResource(R.string.backend_root)) {
                         TechnicalItem(
                             label = stringResource(R.string.connection_status),
@@ -487,6 +537,7 @@ private fun TechnicalInfoDialog(
                             TechnicalErrorBlock(detail = state.rootDetail)
                         }
                     }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     TechnicalGroup(title = stringResource(R.string.backend_shizuku)) {
                         TechnicalItem(
                             label = stringResource(R.string.connection_status),
@@ -509,6 +560,14 @@ private fun TechnicalInfoDialog(
                                 color = MaterialTheme.colorScheme.error,
                             )
                         }
+                    }
+                    }
+                    if (scrollState.maxValue > 0) {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        ScrollIndicator(
+                            scrollState = scrollState,
+                            viewportHeightPx = viewportHeightPx,
+                        )
                     }
                 }
                 Spacer(modifier = Modifier.height(12.dp))
@@ -533,10 +592,48 @@ private fun TechnicalGroup(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
         )
         content()
+    }
+}
+
+/**
+ * Thin scrollbar for the technical dialog. The thumb length is the visible fraction of the
+ * content and its position follows the real scroll offset. It is not drawn when the
+ * content fits.
+ */
+@Composable
+private fun ScrollIndicator(
+    scrollState: ScrollState,
+    viewportHeightPx: Int,
+) {
+    if (viewportHeightPx <= 0 || scrollState.maxValue <= 0) return
+
+    val density = LocalDensity.current
+    val totalPx = viewportHeightPx + scrollState.maxValue
+    val minThumbPx = with(density) { 16.dp.toPx() }
+    val thumbHeightPx = (viewportHeightPx.toFloat() * viewportHeightPx / totalPx)
+        .coerceAtLeast(minThumbPx)
+        .coerceAtMost(viewportHeightPx.toFloat())
+    val maxOffsetPx = (viewportHeightPx - thumbHeightPx).coerceAtLeast(0f)
+    val offsetPx = scrollState.value.toFloat() / scrollState.maxValue * maxOffsetPx
+
+    Box(
+        modifier = Modifier
+            .width(3.dp)
+            .fillMaxHeight(),
+    ) {
+        Box(
+            modifier = Modifier
+                .offset(y = with(density) { offsetPx.toDp() })
+                .fillMaxWidth()
+                .height(with(density) { thumbHeightPx.toDp() })
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.outline),
+        )
     }
 }
 

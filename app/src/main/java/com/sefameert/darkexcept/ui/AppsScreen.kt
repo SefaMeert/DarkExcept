@@ -78,16 +78,18 @@ fun AppsScreen(
     var query by rememberSaveable { mutableStateOf("") }
     var showSystemApps by rememberSaveable { mutableStateOf(false) }
     var onlyExcluded by rememberSaveable { mutableStateOf(false) }
+    var showAllApps by rememberSaveable { mutableStateOf(false) }
 
     val exclusionKnown = state.excludedPackages != null
     val excludedPackages = state.excludedPackages ?: emptySet()
-    val apps = remember(state.apps, excludedPackages, query, showSystemApps, onlyExcluded) {
+    val apps = remember(state.apps, excludedPackages, query, showSystemApps, onlyExcluded, showAllApps) {
         AppListFilter.visible(
             apps = state.apps,
             excludedPackages = excludedPackages,
             query = query,
             showSystemApps = showSystemApps,
             onlyExcluded = onlyExcluded,
+            showAllApps = showAllApps,
         )
     }
     val duplicatePackages = remember(state.apps) {
@@ -95,7 +97,7 @@ fun AppsScreen(
     }
 
     val listState = rememberLazyListState()
-    val filterState = Triple(query, showSystemApps, onlyExcluded)
+    val filterState = listOf(query, showSystemApps, onlyExcluded, showAllApps)
     var previousFilter by remember { mutableStateOf(filterState) }
     LaunchedEffect(filterState) {
         if (filterState != previousFilter) {
@@ -134,10 +136,12 @@ fun AppsScreen(
                         query = query,
                         showSystemApps = showSystemApps,
                         onlyExcluded = onlyExcluded,
+                        showAllApps = showAllApps,
                         excludedFilterEnabled = exclusionKnown,
                         onQueryChange = { query = it },
                         onShowSystemAppsChange = { showSystemApps = it },
                         onOnlyExcludedChange = { onlyExcluded = it },
+                        onShowAllAppsChange = { showAllApps = it },
                     )
                 }
             }
@@ -242,13 +246,15 @@ private fun SearchAndFilter(
     query: String,
     showSystemApps: Boolean,
     onlyExcluded: Boolean,
+    showAllApps: Boolean,
     excludedFilterEnabled: Boolean,
     onQueryChange: (String) -> Unit,
     onShowSystemAppsChange: (Boolean) -> Unit,
     onOnlyExcludedChange: (Boolean) -> Unit,
+    onShowAllAppsChange: (Boolean) -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
-    val filterActive = onlyExcluded || showSystemApps
+    val filterActive = onlyExcluded || showSystemApps || showAllApps
     val colors = MaterialTheme.colorScheme
 
     Row(
@@ -297,6 +303,14 @@ private fun SearchAndFilter(
                     leadingIcon = { Checkbox(checked = showSystemApps, onCheckedChange = null) },
                     onClick = {
                         onShowSystemAppsChange(!showSystemApps)
+                        menuOpen = false
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.show_all_apps)) },
+                    leadingIcon = { Checkbox(checked = showAllApps, onCheckedChange = null) },
+                    onClick = {
+                        onShowAllAppsChange(!showAllApps)
                         menuOpen = false
                     },
                 )

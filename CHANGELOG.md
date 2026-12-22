@@ -1,5 +1,61 @@
 # Changelog
 
+## 1.1.0-dev (versionCode 17) - 2026-12-22
+
+Compatibility hint persistence.
+
+- The verified active backend is saved to the persistent hint, so a stale value no
+  longer forces the full compatibility probe on every process start.
+- Startup resolution is no longer treated as a real method change; a real switch still
+  forces one probe.
+- A stored result is applied and saved only for the current backend and generation.
+- The record is written synchronously.
+- Bumped versionCode to 17.
+
+## 1.1.0-dev (versionCode 16) - 2026-12-22
+
+Compatibility re-check fix and app list visibility.
+
+- A central `CompatibilityGate` no longer treats a not-yet-connected method as a lost
+  privilege. A valid record is reused on a normal launch without running the full probe
+  or showing a Checking state.
+- Probe results are applied and stored only for the current backend and generation.
+- The app list shows launcher-visible apps by default, adds an "All installed apps"
+  option, and lets the excluded filter show launcher-less excluded apps.
+- Bumped versionCode to 16.
+
+## 1.1.0-dev (versionCode 15) - 2026-12-22
+
+Compatibility record and dialog polish.
+
+- The manufacturer and ROM name rows were removed; no ROM detection remains.
+- The technical dialog gained a thin, non-overlapping scroll indicator that follows
+  the real scroll position and is hidden when everything fits.
+- A successful compatibility result is stored with the backend, SDK level, and build
+  fingerprint. The full write probe is skipped on a normal launch while the record is
+  valid; it still runs on a first privilege, a method change, a real loss and regain, a
+  changed build, or a missing record.
+- A failed settings read invalidates the stored result, and the write probe never starts
+  while reads fail.
+- Bumped versionCode to 15.
+
+## 1.1.0-dev (versionCode 14) - 2026-12-22
+
+Real compatibility verification.
+
+- `settings list` was removed; only the three force-invert keys are queried directly.
+- The two used keys are written back unchanged and verified; the third is read only.
+  Missing keys are never created, and the exclusion list is preserved byte for byte.
+- New states: access error. "Not verified" no longer blocks normal operations, and a
+  successful user write counts as evidence.
+- The probe runs only on the first privilege, a method change, or a regained privilege,
+  under the existing mutex, with stale results discarded.
+- The privilege flag is now real instead of a hardcoded `true`; Root and Shizuku share
+  the same probe.
+- The technical dialog adds a System section (Android version, SDK, manufacturer, ROM
+  name, accesses, compatibility) and keeps the Active method, Root, and Shizuku sections.
+- Bumped versionCode to 14.
+
 ## 1.1.0-dev (versionCode 13) - 2026-12-22
 
 Conditional privilege card and Root-priority selection.

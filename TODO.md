@@ -16,8 +16,14 @@
 - [x] Device review of 1.1.0-dev Build 10; not visually accepted.
 - [x] Device acceptance of 1.1.0-dev Build 11.
 - [x] Device acceptance of the 1.1.0-dev Build 12 interface design.
-- [ ] Device acceptance of 1.1.0-dev Build 13: conditional privilege card visibility,
-      Root-priority selection, and the technical dialog with the active method.
+- [x] Device acceptance of 1.1.0-dev Build 13.
+- [ ] Device acceptance of 1.1.0-dev Build 14 (not explicitly accepted).
+- [ ] Device acceptance of 1.1.0-dev Build 15 (not assumed accepted).
+- [ ] Device acceptance of 1.1.0-dev Build 16 (not accepted; superseded by Build 17).
+- [x] Device acceptance of 1.1.0-dev Build 17: no repeated compatibility writes on a
+      second cold start, plus the Build 16 launcher-visibility filter.
+      Verified with ADB logcat and the persistent XML records.
+- [ ] Verify Android 17 behavior on a real device when one is available.
 - [ ] Device verification of exclusion persistence and preservation of other entries
       through the interface.
 - [ ] Finalize and publish 1.1.0 after owner acceptance.

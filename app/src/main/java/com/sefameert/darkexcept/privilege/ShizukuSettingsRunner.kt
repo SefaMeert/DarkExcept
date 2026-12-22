@@ -1,7 +1,6 @@
 package com.sefameert.darkexcept.privilege
 
 import com.sefameert.darkexcept.data.CommandRunner
-import com.sefameert.darkexcept.data.SettingsKeys
 import com.sefameert.darkexcept.data.ShellResult
 
 /**
@@ -35,20 +34,6 @@ class ShizukuSettingsRunner(
                         ?: return unsupported(command)
                     val success = service.putSetting(write.namespace, write.key, write.value)
                     ShellResult(if (success) 0 else 1, if (success) "" else "write failed")
-                }
-
-                command.startsWith("settings list ") -> {
-                    val namespace = command.removePrefix("settings list ").trim()
-                    val keys = when (namespace) {
-                        "secure" -> SettingsKeys.secure
-                        "system" -> SettingsKeys.system
-                        else -> return unsupported(command)
-                    }
-                    val lines = keys.mapNotNull { key ->
-                        val value = service.getSetting(namespace, key)
-                        if (value == null || value == "null") null else "$key=$value"
-                    }
-                    ShellResult(0, lines.joinToString("\n"))
                 }
 
                 else -> unsupported(command)

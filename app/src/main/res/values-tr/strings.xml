@@ -34,6 +34,16 @@
     <string name="compat_unverified">Doğrulanamadı</string>
     <string name="compat_unsupported">Desteklenmiyor</string>
     <string name="compat_unsupported_warning">Bu ROM genişletilmiş koyu temayı desteklemiyor.</string>
+    <string name="compat_access_error">Erişim hatası</string>
+
+    <string name="system_section">Sistem</string>
+    <string name="android_version">Android sürümü</string>
+    <string name="sdk_level">SDK düzeyi</string>
+    <string name="dark_theme_access">Genişletilmiş koyu tema erişimi</string>
+    <string name="exclusions_access">Uygulama istisnaları erişimi</string>
+    <string name="access_available">Erişim var</string>
+    <string name="access_unavailable">Erişim yok</string>
+    <string name="compatibility_explanation">Uyumluluk kontrolü, gerekli sistem ayarlarına okuma ve yazma erişimini doğrular. Koyulaştırma özelliğinin tüm ROM\'larda doğru çalışacağını garanti etmez.</string>
 
     <string name="expanded_dark_theme">Genişletilmiş koyu tema</string>
     <string name="expanded_dark_theme_summary">Koyu temayı desteklemeyen uygulamaları koyulaştırır.</string>
@@ -47,6 +57,7 @@
     <string name="search_apps">Uygulama ara</string>
     <string name="clear_search">Aramayı temizle</string>
     <string name="show_system_apps">Sistem uygulamalarını göster</string>
+    <string name="show_all_apps">Tüm kurulu uygulamalar</string>
     <string name="loading_apps">Uygulamalar yükleniyor…</string>
     <string name="no_apps_found">Uygulama bulunamadı.</string>
     <string name="app_excluded">Hariç tutuldu</string>

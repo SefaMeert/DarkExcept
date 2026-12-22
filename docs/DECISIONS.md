@@ -301,6 +301,68 @@ Build 12 was accepted visually. Change only the privilege card:
   user taps "Root access", so a cold-start Root priority needs a known Root status.
 - The technical dialog keeps both method groups and adds the active method.
 
+## 0025 - Real compatibility probe (Build 14)
+
+Replace the `settings list` heuristic with a direct probe over the common
+`CommandRunner` contract, so Root and Shizuku run identical commands. For the two keys
+the app uses, read the value, re-read to detect a concurrent change, write the exact same
+value back, and verify it. The third key is read only. Missing keys are never created, and
+the exclusion list is written back byte for byte.
+
+The privilege flag comes from the real backend state instead of a constant. States are
+Checking, Supported, Not verified, Access error, and Unsupported (SDK below 36 only). "Not
+verified" no longer blocks operations, and a successful user write counts as evidence.
+Access errors are not treated as permanent incompatibility.
+
+The probe runs only on the first privilege connection, a method change, or a regained
+privilege, under the existing mutex; a result is applied only when its method and
+generation are still current. The technical dialog gains a System section in the order
+Active method, System, Root, Shizuku.
+
+## 0026 - Compatibility record and dialog scroll indicator (Build 15)
+
+A successful compatibility probe is persisted with the active backend, SDK level, and
+`Build.FINGERPRINT`. `CompatibilityRecordPolicy` treats it as valid only for the exact
+same triple, and the full write probe runs only when the record is invalid or a real
+privilege loss happened. Process exit, backgrounding, and a normal relaunch do not count
+as a loss. A failed normal settings read clears the record, and the probe is not started
+while reads fail. The fingerprint is internal and never shown.
+
+The manufacturer and ROM name rows were removed, and no ROM-family detection is added.
+The technical dialog uses a thin scroll indicator (Monet `outline`) whose length is the
+visible fraction of the content and whose position follows the scroll offset; it is
+hidden when the content fits and does not overlap the content.
+
+## 0027 - Central compatibility gate and launcher visibility (Build 16)
+
+Build 15 re-ran the compatibility probe on every launch because the check was invoked
+before the method was connected and that state was recorded as a privilege loss.
+`CompatibilityGate` now owns the transitions: it considers only the active method's
+readiness, marks a loss only on a ready -> not ready transition, forces one probe when the
+active method changes, and deduplicates repeated callbacks. A valid record for the same
+backend, SDK, and fingerprint is reused, and the initial UI state is read from it.
+Results are applied and stored only if the backend and generation are still current.
+
+The app list uses the launcher intent to mark launcher-visible apps. The default list
+shows only them, an "All installed apps" option shows both groups, and the excluded filter
+ignores launcher visibility so every installed excluded app can be reviewed. Launcher
+visibility is independent of the system-app toggle, and filtering never changes the
+system exclusion list.
+
+## 0028 - Compatibility hint persistence (Build 17)
+
+Device evidence showed a valid ROOT compatibility record while the persistent backend
+hint was still SHIZUKU. Because the hint was never updated after automatic selection, each
+process resolved SHIZUKU -> ROOT, which the gate saw as a method change and turned into a
+forced probe.
+
+`CompatibilitySession` now coordinates the record store, the hint store, and the gate.
+The hint is written only for a backend whose access is verified, and it remains a starting
+hint that never proves access. `CompatibilityGate` distinguishes startup resolution from a
+real change: switching away from a backend forces a probe only if that backend had been
+usable in this process. Probe results update the record only for the current backend and
+generation, and record writes are synchronous.
+
 ## Open questions
 
 - Definitive compatibility checks: absence of known setting keys currently blocks writes.

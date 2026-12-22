@@ -1,42 +1,71 @@
 package com.sefameert.darkexcept.logic
 
-import com.sefameert.darkexcept.data.SettingsKeys
-
 enum class CompatibilityStatus {
     CHECKING,
     SUPPORTED,
     UNVERIFIED,
+    ACCESS_ERROR,
     UNSUPPORTED,
 }
 
-data class CompatibilityFacts(
+/** Result of reading one settings key. Missing, empty, and failed reads differ. */
+enum class KeyReadStatus {
+    MISSING,
+    EMPTY,
+    VALUE,
+    ERROR,
+}
+
+/** Result of writing the read value back and reading it again. */
+enum class KeyWriteStatus {
+    NOT_ATTEMPTED,
+    SUCCESS,
+    MISMATCH,
+    ERROR,
+    SKIPPED_CHANGED,
+}
+
+data class KeyEvidence(
+    val readStatus: KeyReadStatus,
+    val value: String? = null,
+    val writeStatus: KeyWriteStatus = KeyWriteStatus.NOT_ATTEMPTED,
+)
+
+data class CompatibilityEvidence(
     val sdkInt: Int,
     val privilegeGranted: Boolean,
-    val observedSettingKeys: Set<String>,
+    val enabledKey: KeyEvidence,
+    val disableKey: KeyEvidence,
+    val enableKey: KeyEvidence,
 )
 
 /**
- * Decides whether writes may be attempted.
+ * Decides the ROM compatibility state from real read/write evidence.
  *
- * Android 16 (SDK 36) is necessary but not sufficient: the force-invert mechanism is a
- * framework feature that an OEM may omit even when the SDK level matches. We only mark the
- * ROM as supported when at least one of the relevant settings keys has actually been
- * observed in the settings provider. Merely being able to run `settings get` is not treated
- * as proof.
+ * Android 16 (SDK 36) or newer is required, with no upper SDK limit. The two settings that
+ * DarkExcept uses must be readable and must accept writing the same value back, verified by
+ * a second read. A missing key or an empty value is only "not verified", never
+ * "unsupported". A failed command or a mismatched read-back is an access error, which is
+ * not treated as a permanent ROM incompatibility.
  */
 object Compatibility {
     const val REQUIRED_SDK = 36
 
-    fun evaluate(facts: CompatibilityFacts): CompatibilityStatus = when {
-        facts.sdkInt < REQUIRED_SDK -> CompatibilityStatus.UNSUPPORTED
-        !facts.privilegeGranted -> CompatibilityStatus.UNVERIFIED
-        facts.observedSettingKeys.isEmpty() -> CompatibilityStatus.UNVERIFIED
-        else -> CompatibilityStatus.SUPPORTED
+    fun evaluate(evidence: CompatibilityEvidence): CompatibilityStatus = when {
+        evidence.sdkInt < REQUIRED_SDK -> CompatibilityStatus.UNSUPPORTED
+        !evidence.privilegeGranted -> CompatibilityStatus.UNVERIFIED
+        evidence.enabledKey.writeStatus == KeyWriteStatus.SUCCESS &&
+            evidence.disableKey.writeStatus == KeyWriteStatus.SUCCESS ->
+            CompatibilityStatus.SUPPORTED
+
+        evidence.enabledKey.hasAccessFailure() || evidence.disableKey.hasAccessFailure() ->
+            CompatibilityStatus.ACCESS_ERROR
+
+        else -> CompatibilityStatus.UNVERIFIED
     }
 
-    fun allRelevantKeys(): Set<String> = setOf(
-        SettingsKeys.FORCE_INVERT_ENABLED_SECURE,
-        SettingsKeys.OVERRIDE_DISABLE_SYSTEM,
-        SettingsKeys.OVERRIDE_ENABLE_SYSTEM,
-    )
+    private fun KeyEvidence.hasAccessFailure(): Boolean =
+        readStatus == KeyReadStatus.ERROR ||
+            writeStatus == KeyWriteStatus.ERROR ||
+            writeStatus == KeyWriteStatus.MISMATCH
 }

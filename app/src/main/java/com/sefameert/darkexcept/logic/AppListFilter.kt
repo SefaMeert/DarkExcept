@@ -11,10 +11,14 @@ internal object AppListFilter {
         query: String,
         showSystemApps: Boolean,
         onlyExcluded: Boolean,
+        showAllApps: Boolean,
     ): List<AppEntry> {
         val search = query.trim()
         return apps.filter { app ->
             (showSystemApps || !app.isSystem) &&
+                // The excluded filter must reach every installed excluded app, even one
+                // without a launcher entry.
+                (showAllApps || onlyExcluded || app.launcherVisible) &&
                 (!onlyExcluded || app.packageName in excludedPackages) &&
                 (search.isEmpty() ||
                     app.label.contains(search, ignoreCase = true) ||

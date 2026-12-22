@@ -1,18 +1,23 @@
 package com.sefameert.darkexcept.data
 
 import android.content.Context
+import com.sefameert.darkexcept.privilege.BackendHintStore
 import com.sefameert.darkexcept.privilege.PrivilegeBackend
 
-class PrivilegePreferences(context: Context) {
+class PrivilegePreferences(context: Context) : BackendHintStore {
     private val preferences =
         context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
 
-    fun loadBackend(): PrivilegeBackend =
+    override fun load(): PrivilegeBackend =
         parseBackend(preferences.getString(KEY_BACKEND, null))
 
-    fun saveBackend(backend: PrivilegeBackend) {
+    override fun save(backend: PrivilegeBackend) {
         preferences.edit().putString(KEY_BACKEND, backend.name).apply()
     }
+
+    fun loadBackend(): PrivilegeBackend = load()
+
+    fun saveBackend(backend: PrivilegeBackend) = save(backend)
 
     companion object {
         private const val PREFERENCES_NAME = "privilege"

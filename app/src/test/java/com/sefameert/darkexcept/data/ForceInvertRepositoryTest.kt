@@ -107,21 +107,6 @@ class ForceInvertRepositoryTest {
     }
 
     @Test
-    fun `observed keys come from the settings lists`() {
-        val fake = FakeSettingsRunner(
-            initial = mapOf(
-                enabledKey to "1",
-                disableKey to "com.a",
-            ),
-        )
-
-        assertEquals(
-            setOf(enabledKey, disableKey),
-            ForceInvertRepository(fake).observedSettingKeys(),
-        )
-    }
-
-    @Test
     fun `missing values read as unset`() {
         val repository = ForceInvertRepository(FakeSettingsRunner())
 
@@ -142,12 +127,6 @@ private class FakeSettingsRunner(
     val values: MutableMap<String, String> = initial.toMutableMap()
     val commands = mutableListOf<String>()
     var ignoreWrites = false
-
-    private val namespaces = mapOf(
-        SettingsKeys.FORCE_INVERT_ENABLED_SECURE to "secure",
-        SettingsKeys.OVERRIDE_DISABLE_SYSTEM to "system",
-        SettingsKeys.OVERRIDE_ENABLE_SYSTEM to "system",
-    )
 
     override fun run(command: String): ShellResult {
         commands += command
@@ -176,14 +155,6 @@ private class FakeSettingsRunner(
                     values[key] = value
                 }
                 ShellResult(0, "")
-            }
-
-            command.startsWith("settings list ") -> {
-                val namespace = command.removePrefix("settings list ")
-                val output = values.entries
-                    .filter { namespaces[it.key] == namespace }
-                    .joinToString("\n") { "${it.key}=${it.value}" }
-                ShellResult(0, output)
             }
 
             else -> ShellResult(1, "unsupported command: $command")

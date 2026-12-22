@@ -79,34 +79,10 @@ class ShizukuSettingsRunnerTest {
     }
 
     @Test
-    fun `secure list only includes observed force invert keys`() {
-        val service = FakeSettingsService().apply {
-            values["secure:${SettingsKeys.FORCE_INVERT_ENABLED_SECURE}"] = "1"
-        }
+    fun `settings list is no longer accepted`() {
+        val result = runner().run("settings list secure")
 
-        val result = runner(service).run("settings list secure")
-
-        assertEquals(0, result.exitCode)
-        assertEquals(
-            "${SettingsKeys.FORCE_INVERT_ENABLED_SECURE}=1",
-            result.trimmedOutput,
-        )
-    }
-
-    @Test
-    fun `system list skips null values`() {
-        val service = FakeSettingsService().apply {
-            values["system:${SettingsKeys.OVERRIDE_DISABLE_SYSTEM}"] = "com.a"
-            values["system:${SettingsKeys.OVERRIDE_ENABLE_SYSTEM}"] = "null"
-        }
-
-        val result = runner(service).run("settings list system")
-
-        assertEquals(0, result.exitCode)
-        assertEquals(
-            "${SettingsKeys.OVERRIDE_DISABLE_SYSTEM}=com.a",
-            result.trimmedOutput,
-        )
+        assertEquals(1, result.exitCode)
     }
 
     @Test

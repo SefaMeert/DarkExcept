@@ -14,18 +14,24 @@ import android.provider.Settings
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.sefameert.darkexcept.data.AppEntry
+import com.sefameert.darkexcept.data.CompatibilityPreferences
+import com.sefameert.darkexcept.data.CompatibilityRecordPolicy
 import com.sefameert.darkexcept.data.ForceInvertRepository
 import com.sefameert.darkexcept.data.InstalledAppsRepository
 import com.sefameert.darkexcept.data.PrivilegePreferences
 import com.sefameert.darkexcept.data.RootCommandRunner
 import com.sefameert.darkexcept.data.SettingsKeys
 import com.sefameert.darkexcept.logic.Compatibility
-import com.sefameert.darkexcept.logic.CompatibilityFacts
+import com.sefameert.darkexcept.logic.CompatibilityEvidence
 import com.sefameert.darkexcept.logic.CompatibilityStatus
 import com.sefameert.darkexcept.logic.PackageNames
 import com.sefameert.darkexcept.privilege.AidlSettingsService
 import com.sefameert.darkexcept.privilege.AutoConnectPolicy
 import com.sefameert.darkexcept.privilege.BackendSelectionPolicy
+import com.sefameert.darkexcept.privilege.CompatibilityResultPolicy
+import com.sefameert.darkexcept.privilege.CompatibilitySession
+import com.sefameert.darkexcept.privilege.CompatibilitySessionAction
+import com.sefameert.darkexcept.privilege.CompatibilityState
 import com.sefameert.darkexcept.privilege.IShizukuSettingsService
 import com.sefameert.darkexcept.privilege.PrivilegeBackend
 import com.sefameert.darkexcept.privilege.PrivilegePolicy
@@ -72,7 +78,7 @@ data class UiState(
     val shizukuStatus: ShizukuStatus = ShizukuStatus.NOT_RUNNING,
     val shizukuServerUid: Int? = null,
     val userServiceUid: Int? = null,
-    val compatibility: CompatibilityStatus = CompatibilityStatus.CHECKING,
+    val compatibility: CompatibilityStatus = CompatibilityStatus.UNVERIFIED,
     val forceInvertEnabled: Boolean? = null,
     val excludedPackages: Set<String>? = null,
     val apps: List<AppEntry> = emptyList(),
@@ -90,7 +96,7 @@ data class UiState(
         }
 
     val canWrite: Boolean
-        get() = privilegeReady && compatibility == CompatibilityStatus.SUPPORTED
+        get() = privilegeReady && compatibility != CompatibilityStatus.UNSUPPORTED
 }
 
 class DarkExceptViewModel @JvmOverloads constructor(
@@ -98,18 +104,38 @@ class DarkExceptViewModel @JvmOverloads constructor(
     private val rootRepository: ForceInvertRepository = ForceInvertRepository(RootCommandRunner()),
     private val appsRepository: InstalledAppsRepository = InstalledAppsRepository(application),
     private val preferences: PrivilegePreferences = PrivilegePreferences(application),
+    private val compatibilityPreferences: CompatibilityPreferences =
+        CompatibilityPreferences(application),
 ) : AndroidViewModel(application) {
 
     private val appPackageName = application.packageName
     private val contentResolver: ContentResolver = application.contentResolver
-    private val _uiState = MutableStateFlow(UiState(backend = preferences.loadBackend()))
+    private val _uiState = MutableStateFlow(
+        UiState(
+            backend = preferences.loadBackend(),
+            compatibility = initialCompatibilityStatus(),
+        ),
+    )
     val uiState: StateFlow<UiState> = _uiState.asStateFlow()
+
+    /** A stored success is shown immediately, so a normal launch has no checking flicker. */
+    private fun initialCompatibilityStatus(): CompatibilityStatus {
+        val valid = CompatibilityRecordPolicy.isValid(
+            record = compatibilityPreferences.load(),
+            backend = preferences.loadBackend(),
+            sdkInt = android.os.Build.VERSION.SDK_INT,
+            fingerprint = android.os.Build.FINGERPRINT,
+        )
+        return if (valid) CompatibilityStatus.SUPPORTED else CompatibilityStatus.UNVERIFIED
+    }
 
     private val _snackbar = MutableSharedFlow<AppError>(extraBufferCapacity = 8)
     val snackbar: SharedFlow<AppError> = _snackbar.asSharedFlow()
 
     private val refreshMutex = Mutex()
     private var coldStart = true
+    private var compatibilityGeneration = 0
+    private val compatibilitySession = CompatibilitySession()
     private var debounceJob: Job? = null
     private var autoConnectJob: Job? = null
     private var shizukuService: SettingsService? = null
@@ -144,6 +170,7 @@ class DarkExceptViewModel @JvmOverloads constructor(
                 updateShizukuStatus()
                 if (granted) {
                     reevaluateBackend()
+                    maybeRunCompatibilityCheck()
                 } else {
                     _snackbar.tryEmit(AppError(AppErrorKind.SHIZUKU_PERMISSION_DENIED))
                 }
@@ -184,6 +211,7 @@ class DarkExceptViewModel @JvmOverloads constructor(
             }
             refreshSystemState()
             reevaluateBackend()
+            maybeRunCompatibilityCheck()
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
@@ -212,6 +240,7 @@ class DarkExceptViewModel @JvmOverloads constructor(
             updateShizukuStatus()
             maybeAutoConnect()
             reevaluateBackend()
+            maybeRunCompatibilityCheck()
         }
     }
 
@@ -237,6 +266,7 @@ class DarkExceptViewModel @JvmOverloads constructor(
             // Shizuku is usable: do not trigger a Root permission prompt just to probe it.
             reevaluateBackend(coldStart = coldStart)
             coldStart = false
+            maybeRunCompatibilityCheck()
         } else {
             checkRoot()
         }
@@ -251,6 +281,7 @@ class DarkExceptViewModel @JvmOverloads constructor(
     private fun activateBackend(backend: PrivilegeBackend) {
         if (backend == _uiState.value.backend) return
 
+        compatibilityGeneration++
         _uiState.update {
             it.copy(
                 backend = backend,
@@ -270,6 +301,7 @@ class DarkExceptViewModel @JvmOverloads constructor(
             maybeAutoConnect()
         }
         refreshSystemState()
+        maybeRunCompatibilityCheck()
     }
 
     /**
@@ -349,6 +381,7 @@ class DarkExceptViewModel @JvmOverloads constructor(
             }
             reevaluateBackend(coldStart = coldStart)
             coldStart = false
+            maybeRunCompatibilityCheck()
         }
     }
 
@@ -416,6 +449,7 @@ class DarkExceptViewModel @JvmOverloads constructor(
         ) {
             refreshSystemState()
         }
+        maybeRunCompatibilityCheck()
     }
 
     fun refreshSystemState() {
@@ -423,7 +457,6 @@ class DarkExceptViewModel @JvmOverloads constructor(
         if (repository == null) {
             _uiState.update {
                 it.copy(
-                    compatibility = CompatibilityStatus.UNVERIFIED,
                     forceInvertEnabled = null,
                     excludedPackages = null,
                 )
@@ -434,26 +467,18 @@ class DarkExceptViewModel @JvmOverloads constructor(
         viewModelScope.launch {
             refreshMutex.withLock {
                 _uiState.update { it.copy(refreshing = true) }
-                val observedKeys = withContext(Dispatchers.IO) {
-                    repository.observedSettingKeys()
-                }
                 val systemState = withContext(Dispatchers.IO) { repository.readState() }
-                val compatibility = Compatibility.evaluate(
-                    CompatibilityFacts(
-                        sdkInt = android.os.Build.VERSION.SDK_INT,
-                        privilegeGranted = true,
-                        observedSettingKeys = observedKeys,
-                    ),
-                )
                 _uiState.update {
                     it.copy(
                         refreshing = false,
-                        compatibility = compatibility,
                         forceInvertEnabled = systemState?.forceInvertEnabled,
                         excludedPackages = systemState?.excludedPackages?.toSet(),
                     )
                 }
                 if (systemState == null) {
+                    // A failed read invalidates a stored success until access is healthy again.
+                    invalidateCompatibilityRecord()
+                    _uiState.update { it.copy(compatibility = CompatibilityStatus.UNVERIFIED) }
                     showModal(
                         AppError(
                             AppErrorKind.SETTINGS_READ_FAILED,
@@ -463,6 +488,114 @@ class DarkExceptViewModel @JvmOverloads constructor(
                 }
             }
         }
+    }
+
+    /**
+     * Runs the compatibility probe only when the privilege becomes available, when the
+     * active method changes, or when a lost privilege is regained. It shares the refresh
+     * mutex with user operations and never polls.
+     */
+    private fun maybeRunCompatibilityCheck() {
+        val state = _uiState.value
+        val action = compatibilitySession.onState(
+            state = CompatibilityState(
+                backend = state.backend,
+                rootReady = state.rootStatus == RootStatus.GRANTED,
+                shizukuReady = state.shizukuStatus == ShizukuStatus.CONNECTED,
+                sdkInt = android.os.Build.VERSION.SDK_INT,
+                fingerprint = android.os.Build.FINGERPRINT,
+            ),
+            records = compatibilityPreferences,
+            hint = preferences,
+        )
+
+        when (action) {
+            CompatibilitySessionAction.RUN_PROBE -> runCompatibilityCheck(state.backend)
+
+            // A valid record already covers this backend, SDK, and system build.
+            CompatibilitySessionAction.USE_RECORD -> {
+                if (state.compatibility != CompatibilityStatus.SUPPORTED) {
+                    _uiState.update { it.copy(compatibility = CompatibilityStatus.SUPPORTED) }
+                }
+            }
+
+            CompatibilitySessionAction.NONE -> Unit
+        }
+    }
+
+    private fun runCompatibilityCheck(backend: PrivilegeBackend) {
+        val repository = activeRepository() ?: return
+        val generation = compatibilityGeneration
+        val sdkInt = android.os.Build.VERSION.SDK_INT
+        val fingerprint = android.os.Build.FINGERPRINT
+
+        viewModelScope.launch {
+            refreshMutex.withLock {
+                if (!applyCompatibility(backend, generation, CompatibilityStatus.CHECKING)) {
+                    return@withLock
+                }
+                if (sdkInt < Compatibility.REQUIRED_SDK) {
+                    applyCompatibility(backend, generation, CompatibilityStatus.UNSUPPORTED)
+                    return@withLock
+                }
+
+                // Do not start the write probe while normal reads fail.
+                val readable = withContext(Dispatchers.IO) { repository.readState() != null }
+                if (!readable) {
+                    invalidateCompatibilityRecord()
+                    applyCompatibility(backend, generation, CompatibilityStatus.UNVERIFIED)
+                    return@withLock
+                }
+
+                val result = withContext(Dispatchers.IO) { repository.checkCompatibility() }
+                val status = Compatibility.evaluate(
+                    CompatibilityEvidence(
+                        sdkInt = sdkInt,
+                        privilegeGranted = _uiState.value.privilegeReady,
+                        enabledKey = result.enabledKey,
+                        disableKey = result.disableKey,
+                        enableKey = result.enableKey,
+                    ),
+                )
+                if (!applyCompatibility(backend, generation, status)) return@withLock
+                compatibilitySession.onProbeResult(
+                    backend = backend,
+                    currentBackend = _uiState.value.backend,
+                    generation = generation,
+                    currentGeneration = compatibilityGeneration,
+                    sdkInt = sdkInt,
+                    fingerprint = fingerprint,
+                    status = status,
+                    records = compatibilityPreferences,
+                )
+            }
+        }
+    }
+
+    private fun invalidateCompatibilityRecord() {
+        compatibilitySession.onRecordInvalidated(compatibilityPreferences)
+    }
+
+    /**
+     * Applies a probe result only if the method and the generation it was started for are
+     * still current, so an old method's result can never overwrite a new one.
+     */
+    private fun applyCompatibility(
+        backend: PrivilegeBackend,
+        generation: Int,
+        status: CompatibilityStatus,
+    ): Boolean {
+        if (!CompatibilityResultPolicy.isCurrent(
+                resultBackend = backend,
+                currentBackend = _uiState.value.backend,
+                resultGeneration = generation,
+                currentGeneration = compatibilityGeneration,
+            )
+        ) {
+            return false
+        }
+        _uiState.update { it.copy(compatibility = status) }
+        return true
     }
 
     fun setForceInvertEnabled(enabled: Boolean) {
@@ -489,6 +622,11 @@ class DarkExceptViewModel @JvmOverloads constructor(
                 it.copy(
                     mainToggleBusy = false,
                     forceInvertEnabled = result.actual,
+                    compatibility = if (result.success) {
+                        CompatibilityStatus.SUPPORTED
+                    } else {
+                        it.compatibility
+                    },
                 )
             }
             if (!result.success) {
@@ -533,6 +671,11 @@ class DarkExceptViewModel @JvmOverloads constructor(
                 it.copy(
                     pendingPackages = it.pendingPackages - packageName,
                     excludedPackages = result.actualList?.toSet(),
+                    compatibility = if (result.success) {
+                        CompatibilityStatus.SUPPORTED
+                    } else {
+                        it.compatibility
+                    },
                 )
             }
             if (!result.success) {
