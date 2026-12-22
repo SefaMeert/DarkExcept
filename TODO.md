@@ -26,4 +26,9 @@
 - [ ] Verify Android 17 behavior on a real device when one is available.
 - [ ] Device verification of exclusion persistence and preservation of other entries
       through the interface.
-- [ ] Finalize and publish 1.1.0 after owner acceptance.
+- [x] Prepare the 1.1.0 release: approved README, CHANGELOG, and release notes; final
+      signed APK `dist/DarkExcept-1.1.0.apk`
+      (`ABCDF5F321DA950B9AD1916451FC4276ACDAFD6706F03D96E9199AD72972629B`).
+- [x] Final device acceptance of the 1.1.0 APK.
+- [x] Publish 1.1.0 after approval: release sources committed and pushed, tag `v1.1.0`,
+      and the GitHub Release with the verified APK.

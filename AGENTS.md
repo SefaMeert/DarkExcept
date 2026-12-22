@@ -37,6 +37,8 @@ Project-specific instructions for agents working on DarkExcept. User instruction
   next development phase begins. Commit, push, and publishing are independent operations.
 - Never overwrite an existing APK in `dist/`. If the target file already exists, stop the
   archiving step, keep the existing file, and report the conflict.
+- Every GitHub Release body must include the exact file name of the published APK and its
+  real SHA-256 value.
 
 ## Verification
 
