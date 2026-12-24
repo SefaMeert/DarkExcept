@@ -25,7 +25,9 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,8 +42,6 @@ import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -91,31 +91,20 @@ fun HomeScreen(
     onShizukuAccess: () -> Unit,
     onForceInvertChange: (Boolean) -> Unit,
 ) {
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.safeDrawing),
-        contentPadding = PaddingValues(bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
-        item { HomeHeader() }
-        item {
-            PrivilegeCard(
-                state = state,
-                onRootAccess = onRootAccess,
-                onShizukuAccess = onShizukuAccess,
-            )
-        }
-        item {
-            ExpandedDarkThemeCard(
-                state = state,
-                onForceInvertChange = onForceInvertChange,
-            )
-        }
-        item {
-            AppsEntryCard(state = state, onOpenApps = onOpenApps)
-        }
-        item {
+        val viewportHeight = maxHeight
+        Column(
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                .heightIn(min = viewportHeight).padding(bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            HomeHeader()
+            PrivilegeCard(state, onRootAccess, onShizukuAccess)
+            ExpandedDarkThemeCard(state, onForceInvertChange)
+            AppsEntryCard(state, onOpenApps)
+            Spacer(Modifier.weight(1f))
             AboutCard()
         }
     }
@@ -229,17 +218,8 @@ private fun PrivilegeCard(
         PrivilegeInfoRow(
             label = stringResource(R.string.rom_compatibility),
             value = romStatusLabel(state.compatibility),
-            icon = if (state.compatibility == CompatibilityStatus.SUPPORTED) {
-                Icons.Outlined.CheckCircle
-            } else {
-                Icons.Outlined.Warning
-            },
+            success = state.compatibility == CompatibilityStatus.SUPPORTED,
             loading = state.compatibility == CompatibilityStatus.CHECKING,
-            iconTint = if (state.compatibility == CompatibilityStatus.UNSUPPORTED) {
-                MaterialTheme.colorScheme.error
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
         )
 
         if (state.compatibility == CompatibilityStatus.UNSUPPORTED) {
@@ -319,16 +299,7 @@ private fun PrivilegeMethodRow(
                     strokeWidth = 2.dp,
                 )
             } else {
-                Icon(
-                    imageVector = if (success) {
-                        Icons.Outlined.CheckCircle
-                    } else {
-                        Icons.Outlined.Warning
-                    },
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp),
-                )
+                StatusIcon(success = success)
             }
         }
         Spacer(modifier = Modifier.width(12.dp))
@@ -348,18 +319,37 @@ private fun PrivilegeMethodRow(
 }
 
 @Composable
+private fun StatusIcon(
+    success: Boolean,
+    warning: Boolean = false,
+    modifier: Modifier = Modifier.size(24.dp),
+) {
+    val dark = (LocalConfiguration.current.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+        Configuration.UI_MODE_NIGHT_YES
+    val background = if (success) {
+        if (dark) Color(0xFF81C995) else Color(0xFF237A40)
+    } else {
+        if (dark) Color(0xFFF2B8B5) else Color(0xFFBA1A1A)
+    }
+    val foreground = if (!dark) Color.White else if (success) Color(0xFF153820) else Color(0xFF601410)
+    Box(modifier = modifier.clip(CircleShape).background(background), contentAlignment = Alignment.Center) {
+        if (warning) {
+            Text("!", color = foreground, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+        } else {
+            Icon(if (success) Icons.Filled.Check else Icons.Filled.Close, null,
+                tint = foreground, modifier = Modifier.fillMaxSize(0.72f))
+        }
+    }
+}
+
+@Composable
 private fun PrivilegeErrorBlock(
     onRootAccess: () -> Unit,
     onShizukuAccess: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                Icons.Outlined.Warning,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.error,
-                modifier = Modifier.size(20.dp),
-            )
+            StatusIcon(success = false, warning = true, modifier = Modifier.size(20.dp))
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = stringResource(R.string.privilege_unavailable),
@@ -404,9 +394,8 @@ private fun PrivilegeErrorBlock(
 private fun PrivilegeInfoRow(
     label: String,
     value: String,
-    icon: ImageVector,
+    success: Boolean,
     loading: Boolean,
-    iconTint: Color,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -422,12 +411,7 @@ private fun PrivilegeInfoRow(
                     strokeWidth = 2.dp,
                 )
             } else {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = Modifier.size(24.dp),
-                )
+                StatusIcon(success = success, warning = !success)
             }
         }
         Spacer(modifier = Modifier.width(12.dp))
