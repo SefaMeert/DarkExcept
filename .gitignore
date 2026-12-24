@@ -18,6 +18,28 @@ signing/
 # OpenCode session memory (kept out of Git on purpose)
 .opencode/
 
+# Local-only instructions, release status, and development notes
+AGENTS.md
+LATEST.md
+TODO.md
+docs/CHANGELOG-DEV.md
+docs/DECISIONS.md
+scripts/build-release.ps1
+
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pkcs12
+
+# Local logs, backups, and temporary files
+*.log
+*.bak
+*.tmp
+Thumbs.db
+
 # IDE
 .idea/
 *.iml
