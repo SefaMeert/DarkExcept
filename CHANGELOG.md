@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1
+
+### Added
+- Added filled, colored status icons for connection and ROM compatibility indicators.
+- Improved home screen layout by aligning the About card to the bottom while preserving scrolling on smaller screens.
+
 ## 1.1.0
 
 ### Added
