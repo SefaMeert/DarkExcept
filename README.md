@@ -1,10 +1,6 @@
 <p align="center">
-  <img src="docs/assets/logo.svg" width="96" alt="DarkExcept logo">
+  <img src="docs/assets/banner.webp" alt="DarkExcept — Your dark theme. Your rules." width="100%">
 </p>
-
-<h1 align="center">DarkExcept</h1>
-
-<p align="center">Manage Android 16's expanded dark theme, one app at a time.</p>
 
 <p align="center">
   <a href="https://github.com/SefaMeert/DarkExcept/releases/latest">
